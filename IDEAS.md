@@ -2,24 +2,20 @@
 
 **The challenge:** Combine Claude's latest model and reasoning with Tavily's real-time web search, extraction, and research capabilities to turn a local problem into a working solution.
 
-## Start from a real problem, not from an example
-
-If you ask your coding agent "what should I build?", it will hand you the nearest example, and half the room will build the same thing. Don't.
-
-1. Pick a problem you have actually seen in your city. Who has it? What do they do about it today?
-2. Ask what Tavily adds that a model alone can't do: search the live web, watch sources for changes, profile people and organizations, build current lists, run deep cited research. The skills are in [`.agents/skills/`](.agents/skills/).
-3. Build where those two meet. The best projects stack two or three skills.
-
 ## Tracks
 
-| Track | What it's about | Problem areas to explore where you live |
+Each track is a challenge area. Under each are common problem areas you can take on in your city.
+
+| Track | The challenge area | Common problem areas |
 |---|---|---|
-| **1 · City Hall Decoded** | Helping residents deal with local government | Permits and licenses · public meetings and what was decided · knowing who to call · rules that just changed · services people don't know they qualify for |
-| **2 · Main Street** | Helping locals build a business and compete locally | Opening a business here · understanding the local market · finding customers · staying compliant · competing with bigger players |
-| **3 · Ready for Anything** | Up-to-date, city-wide information on weather, disasters and similar | Storms and heat · wildfire and smoke · outages · road closures · where to get help, right now |
+| **1 · City Hall Decoded** | Helping residents deal with local government | Permits and licenses · public meetings and what was decided · knowing who to call · local rules that changed · services people don't know they qualify for |
+| **2 · Main Street** | Helping locals build a business and compete locally | Opening a business · understanding the local market · finding customers · staying compliant · competing with bigger players |
+| **3 · Ready for Anything** | Up-to-date, city-wide information on weather, disasters and similar | Storms and heat · wildfire and smoke · outages · road closures · where to get help |
 | **Open lane** | Any local problem | Anything, as long as it uses Claude and Tavily |
 
-A good first prompt for your coding agent, once you have a problem: *"Here is the problem and who has it: … Read the skills in .agents/skills/ and propose three ways Tavily could help solve it. Don't write code yet."*
+The best projects stack two or three of the Tavily skills in [`.agents/skills/`](.agents/skills/).
+
+> **A note on examples.** Every example in this repo is an illustration of what Tavily can do, not a list of projects to build. Coding agents like to reuse the examples they are shown. Pick a track and a problem area, and make it yours.
 
 ---
 
