@@ -21,11 +21,12 @@ Start with the `tavily-search` skill.
 
 - **Read `.agents/skills/tavily-sdk/SKILL.md` first** (and its `references/` files) whenever writing code that calls `tavily-python`, `@tavily/core`, or `langchain-tavily`.
 - **Pick the right starting point:**
-  - `quickstart/claude.py` — minimal tool-calling loop with the official `anthropic` SDK + `TavilyClient` (no agent framework). Best base for Claude apps, FastAPI routes, or bots.
-  - `quickstart/agent.py` — minimal tool-calling loop with the standard `openai` SDK (Nebius Token Factory) + `TavilyClient` (no agent framework).
-  - `langchain-deepagents/` — `create_deep_agent` + `langchain-tavily` + `ChatNebius` (`tavily_agent.ipynb` for interactive notebooks, `agent.py` for CLI/apps). Best base for multi-step planning and sub-agents.
+  - `quickstart/claude.py` — minimal tool-calling loop with the official `anthropic` SDK + `TavilyClient` (no agent framework). **Start here.** Best base for Claude apps, FastAPI routes, or bots. Needs only `ANTHROPIC_API_KEY` + `TAVILY_API_KEY`.
+  - `langchain-deepagents/` — `create_deep_agent` + `langchain-tavily`, on Claude by default (`tavily_agent.ipynb` for interactive notebooks, `agent.py` for CLI/apps). Best base for multi-step planning and sub-agents.
+  - `quickstart/agent.py` — the same loop with the standard `openai` SDK on Nebius Token Factory. Use only if the builder has a `NEBIUS_API_KEY`.
+- **Default to Claude.** Do not pick a Nebius path unless `NEBIUS_API_KEY` is set in `.env`.
 - **Claude setup:** uses `ANTHROPIC_API_KEY`; tested models are `claude-sonnet-5-5` (default) and `claude-opus-5-5`.
-- **Nebius Token Factory setup:** always pass `base_url="https://api.tokenfactory.nebius.com/v1/"` explicitly to `OpenAI(...)` and `ChatNebius(...)` (`langchain-nebius` otherwise defaults to the legacy studio URL).
+- **Nebius Token Factory setup (optional, `--provider nebius`):** always pass `base_url="https://api.tokenfactory.nebius.com/v1/"` explicitly to `OpenAI(...)` and `ChatNebius(...)` (`langchain-nebius` otherwise defaults to the legacy studio URL).
 - **Tested Nebius tool-calling models:** `meta-models/muse-spark-open` (default), `reflection/beam` (fallback).
 - **Environment & tooling:** Python is managed with `uv`. Run `uv sync` once, then `uv run <command>`. Secrets live in `.env` (see `.env.example`) — never commit or print their values.
 - **Style:** keep examples short and hackable. One notebook or script should show one clear idea.

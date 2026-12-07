@@ -419,7 +419,7 @@ from tavily import TavilyClient
 
 client = Anthropic(api_key=os.environ["ANTHROPIC_API_KEY"])
 tavily_client = TavilyClient(api_key=os.environ["TAVILY_API_KEY"])
-MODEL_NAME = "claude-sonnet"
+MODEL_NAME = "claude-sonnet-5-5"
 ```
 
 ### Implementation
