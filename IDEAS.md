@@ -1,38 +1,31 @@
-# Build Day: challenge, tracks and ideas
+# Build Day: challenge and tracks
 
 **The challenge:** Combine Claude's latest model and reasoning with Tavily's real-time web search, extraction, and research capabilities to turn a local problem into a working solution.
 
-Pick a track, or take the open lane: any local problem, as long as it uses Claude and Tavily. The starter prompts are there to get you moving, not to tell you what to build. The best projects solve something you have actually seen in your city, and stack two or three Tavily skills from [`.agents/skills/`](.agents/skills/). Paste a prompt into Claude Code inside this repo, then swap in your city and your problem.
+## Start from a real problem, not from an example
 
-## Track 1 · City Hall Decoded
+If you ask your coding agent "what should I build?", it will hand you the nearest example, and half the room will build the same thing. Don't.
 
-Help residents deal with local government.
+1. Pick a problem you have actually seen in your city. Who has it? What do they do about it today?
+2. Ask what Tavily adds that a model alone can't do: search the live web, watch sources for changes, profile people and organizations, build current lists, run deep cited research. The skills are in [`.agents/skills/`](.agents/skills/).
+3. Build where those two meet. The best projects stack two or three skills.
 
-> **Agenda watcher** (Monitor + Search): `"Read .agents/skills/tavily-monitor/SKILL.md. Using quickstart/claude.py, build a tool that checks my city council's agendas and news each day and tells me in plain English what changed that affects my neighborhood, with source links."`
+## Tracks
 
-> **Who do I call?** (Entity + Search): `"Read .agents/skills/tavily-entity/SKILL.md. Build a web app where a resident describes a problem (pothole, permit, noise) and gets the right department, contact and next step for my city, all cited."`
+| Track | What it's about | Problem areas to explore where you live |
+|---|---|---|
+| **1 · City Hall Decoded** | Helping residents deal with local government | Permits and licenses · public meetings and what was decided · knowing who to call · rules that just changed · services people don't know they qualify for |
+| **2 · Main Street** | Helping locals build a business and compete locally | Opening a business here · understanding the local market · finding customers · staying compliant · competing with bigger players |
+| **3 · Ready for Anything** | Up-to-date, city-wide information on weather, disasters and similar | Storms and heat · wildfire and smoke · outages · road closures · where to get help, right now |
+| **Open lane** | Any local problem | Anything, as long as it uses Claude and Tavily |
 
-## Track 2 · Main Street
-
-Help locals build a business and compete locally.
-
-> **Local competitor map** (List + Search): `"Read .agents/skills/tavily-list/SKILL.md. Build a tool that lists every coffee shop (or any business type) in my zip code with hours, price range and what reviewers praise, then suggests a gap I could fill."`
-
-> **Opening checklist** (Research): `"Read .agents/skills/tavily-sdk/references/research.md. Build an app that researches the permits, licenses and fees to open a specific kind of business in my city and returns a cited, step-by-step checklist."`
-
-## Track 3 · Ready for Anything
-
-Up-to-date, city-wide information on weather, disasters and similar.
-
-> **Shelter and route finder** (List + Search): `"Read .agents/skills/tavily-list/SKILL.md. Build a tool that, for my address, lists current evacuation routes, shelters and road closures from official sources, newest first, with timestamps."`
-
-> **Neighborhood alert digest** (Monitor + Research): `"Read .agents/skills/tavily-monitor/SKILL.md. Build a daily digest that pulls weather, air quality, outages and emergency notices for my city and shows only what's new."`
+A good first prompt for your coding agent, once you have a problem: *"Here is the problem and who has it: … Read the skills in .agents/skills/ and propose three ways Tavily could help solve it. Don't write code yet."*
 
 ---
 
-# More ideas
+# More ideas (not Build Day tracks)
 
-Six more starting points. Each one exercises a different part of the [Tavily API](https://docs.tavily.com).
+Six general examples of the [Tavily API](https://docs.tavily.com) at work. Use them to learn the endpoints, not as your Build Day project.
 
 ## 1. Fresh-facts assistant
 
