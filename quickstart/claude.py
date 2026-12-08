@@ -15,6 +15,8 @@ import os
 import sys
 import time
 
+import anthropic
+import tavily.errors
 from anthropic import Anthropic
 from dotenv import find_dotenv, load_dotenv
 from rich.console import Console
@@ -126,6 +128,21 @@ def run_tool(tavily: TavilyClient, name: str, args: dict) -> dict:
     return {"error": f"Unknown tool: {name}"}
 
 
+def explain(exc: Exception) -> str | None:
+    """Turn the common key and credit errors into one plain line. None means: not one we know."""
+    if isinstance(exc, anthropic.AuthenticationError):
+        return "Claude rejected ANTHROPIC_API_KEY. Copy it again from https://console.anthropic.com/ into .env."
+    if isinstance(exc, anthropic.NotFoundError):
+        return "Claude does not know that model ID. Try --model claude-sonnet-5-5."
+    if isinstance(exc, anthropic.APIStatusError) and "credit balance" in str(exc).lower():
+        return "This Claude API account has no credits yet. Use a teammate's key for now and tell your host."
+    if isinstance(exc, (tavily.errors.InvalidAPIKeyError, tavily.errors.MissingAPIKeyError)):
+        return "Tavily rejected TAVILY_API_KEY. Copy it again from https://app.tavily.com/ into .env."
+    if isinstance(exc, tavily.errors.UsageLimitExceededError):
+        return "This Tavily key is out of credits. Check your plan at https://app.tavily.com/."
+    return None
+
+
 def ask(
     question: str,
     *,
@@ -211,12 +228,19 @@ def main() -> None:
     check_env(require_tavily=args.compare or not args.no_web)
 
     console.print(f"[bold]Question:[/] {args.question}\n")
-    if args.compare:
-        ask(args.question, with_web=False, model=args.model)
-        console.print()
-        ask(args.question, with_web=True, model=args.model)
-    else:
-        ask(args.question, with_web=not args.no_web, model=args.model)
+    try:
+        if args.compare:
+            ask(args.question, with_web=False, model=args.model)
+            console.print()
+            ask(args.question, with_web=True, model=args.model)
+        else:
+            ask(args.question, with_web=not args.no_web, model=args.model)
+    except Exception as exc:
+        message = explain(exc)
+        if message is None:
+            raise
+        console.print(Panel(message, title="Something to fix", border_style="red"))
+        sys.exit(1)
 
 
 if __name__ == "__main__":
