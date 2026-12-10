@@ -4,6 +4,7 @@ Run:
     uv run langchain-deepagents/agent.py
     uv run langchain-deepagents/agent.py "Write a competitive brief on Tavily."
     uv run langchain-deepagents/agent.py --no-web
+    uv run langchain-deepagents/agent.py --provider nebius   # Nebius Token Factory instead of Claude
 """
 
 from __future__ import annotations
@@ -16,6 +17,7 @@ import time
 
 from deepagents import create_deep_agent
 from dotenv import find_dotenv, load_dotenv
+from langchain_anthropic import ChatAnthropic
 from langchain_core.messages import AIMessage, ToolMessage
 from langchain_nebius import ChatNebius
 from langchain_tavily import TavilyExtract, TavilySearch
@@ -25,23 +27,27 @@ from rich.markup import escape
 from rich.panel import Panel
 
 TOKEN_FACTORY_URL = "https://api.tokenfactory.nebius.com/v1/"
-DEFAULT_MODEL = "meta-models/muse-spark-open"  # Fallback: "reflection/beam"
-DEFAULT_QUESTION = (
-    "What are the three newest models on Nebius Token Factory, and when was each one added?"
-)
+PROVIDERS = {
+    # provider: (env var, where to get the key, default model)
+    "claude": ("ANTHROPIC_API_KEY", "https://console.anthropic.com/", "claude-sonnet-5-5"),
+    "nebius": ("NEBIUS_API_KEY", "https://tokenfactory.nebius.com/", "meta-models/muse-spark-open"),
+}
+DEFAULT_PROVIDER = "claude"
+DEFAULT_QUESTION = "What are the three newest Tavily features, and when did each one ship?"
 
 console = Console()
 
 
-def check_env(require_tavily: bool = True) -> None:
-    needed = ["NEBIUS_API_KEY"] + (["TAVILY_API_KEY"] if require_tavily else [])
+def check_env(provider: str = DEFAULT_PROVIDER, require_tavily: bool = True) -> None:
+    model_key, model_url, _ = PROVIDERS[provider]
+    needed = [model_key] + (["TAVILY_API_KEY"] if require_tavily else [])
     missing = [key for key in needed if not os.getenv(key)]
     if missing:
         console.print(
             Panel(
                 f"Missing env var(s): [bold red]{', '.join(missing)}[/]\n\n"
                 "Copy [cyan].env.example[/] to [cyan].env[/] and add your keys:\n"
-                "• NEBIUS_API_KEY → https://tokenfactory.nebius.com/\n"
+                f"• {model_key} → {model_url}\n"
                 "• TAVILY_API_KEY → https://app.tavily.com/",
                 title="Setup required",
                 border_style="red",
@@ -50,9 +56,15 @@ def check_env(require_tavily: bool = True) -> None:
         sys.exit(1)
 
 
-def build_agent(*, with_web: bool = True, model_name: str = DEFAULT_MODEL):
+def build_agent(
+    *, with_web: bool = True, provider: str = DEFAULT_PROVIDER, model_name: str | None = None
+):
     """Build the Deep Agent, toggling web access with the `tools` argument."""
-    model = ChatNebius(model=model_name, base_url=TOKEN_FACTORY_URL)
+    model_name = model_name or PROVIDERS[provider][2]
+    if provider == "nebius":
+        model = ChatNebius(model=model_name, base_url=TOKEN_FACTORY_URL)
+    else:
+        model = ChatAnthropic(model=model_name, max_tokens=8192)
     system_prompt = (
         f"Today is {time.strftime('%Y-%m-%d')}. You are a helpful assistant.\n"
         "Answer the question directly. Cite a source URL for every fact you look up."
@@ -132,17 +144,19 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="LangChain Deep Agents + Tavily starter.")
     parser.add_argument("question", nargs="?", default=DEFAULT_QUESTION)
     parser.add_argument("--no-web", action="store_true", help="Disable Tavily web tools.")
-    parser.add_argument("--model", default=DEFAULT_MODEL, help="Nebius Token Factory model ID.")
+    parser.add_argument("--provider", choices=list(PROVIDERS), default=DEFAULT_PROVIDER)
+    parser.add_argument("--model", default=None, help="Model ID. Defaults to the provider's default.")
     args = parser.parse_args()
 
     load_dotenv(find_dotenv())
     with_web = not args.no_web
-    check_env(require_tavily=with_web)
+    check_env(args.provider, require_tavily=with_web)
+    model_name = args.model or PROVIDERS[args.provider][2]
 
     console.print(f"[bold]Question:[/] {args.question}\n")
-    agent = build_agent(with_web=with_web, model_name=args.model)
+    agent = build_agent(with_web=with_web, provider=args.provider, model_name=model_name)
     label = "With Tavily" if with_web else "Without Tavily"
-    ask(agent, args.question, title=f"{label} · {args.model}")
+    ask(agent, args.question, title=f"{label} · {model_name}")
 
 
 if __name__ == "__main__":
