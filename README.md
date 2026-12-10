@@ -9,7 +9,7 @@ Every example runs the same agent two ways: without web access, then with Tavily
 You need two keys and [uv](https://docs.astral.sh/uv/).
 
 1. **Claude API key:** create one in the [Anthropic Console](https://console.anthropic.com/) → `ANTHROPIC_API_KEY`. At a Build Day, claim your event credits first with the link your host shares, then create the key in that same Console organization.
-2. **Tavily API key:** sign up free at [app.tavily.com](https://app.tavily.com/) (no card) → `TAVILY_API_KEY`. At a Build Day, redeem the event code your host gives you for extra credits.
+2. **Tavily API key:** sign up free at [app.tavily.com](https://app.tavily.com/) → `TAVILY_API_KEY`. At a Build Day, redeem the event code your host gives you for extra credits.
 3. **Claude Code + the Tavily plugin** (optional, recommended): inside a Claude Code session run `/plugin install tavily --marketplace tavily-ai/skills`.
 4. **Clone and install:**
 
@@ -28,7 +28,7 @@ You need two keys and [uv](https://docs.astral.sh/uv/).
 
 No Claude credits yet? One working key per team is enough: pair with a teammate and tell your host.
 
-Every example runs on Claude with just those two keys. Prefer [Nebius Token Factory](https://tokenfactory.nebius.com/)? Add `NEBIUS_API_KEY` and use `quickstart/agent.py` or `--provider nebius`.
+`quickstart/claude.py`, the Deep Agents script and the notebook all run on Claude with just those two keys. Prefer [Nebius Token Factory](https://tokenfactory.nebius.com/)? Add `NEBIUS_API_KEY` and use `quickstart/agent.py` (Nebius only) or `--provider nebius`.
 
 ## Where to start
 
