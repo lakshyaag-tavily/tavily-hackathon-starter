@@ -8,7 +8,7 @@ Every example runs the same agent two ways: without web access, then with Tavily
 
 You need two keys and [uv](https://docs.astral.sh/uv/).
 
-1. **Claude API key:** create one in the [Anthropic Console](https://console.anthropic.com/) → `ANTHROPIC_API_KEY`. At a Build Day, use the same email you registered with so your event credits show up.
+1. **Claude API key:** create one in the [Anthropic Console](https://console.anthropic.com/) → `ANTHROPIC_API_KEY`. At a Build Day, claim your event credits first with the link your host shares, then create the key in that same Console organization.
 2. **Tavily API key:** sign up free at [app.tavily.com](https://app.tavily.com/) (no card) → `TAVILY_API_KEY`. At a Build Day, redeem the event code your host gives you for extra credits.
 3. **Claude Code + the Tavily plugin** (optional, recommended): inside a Claude Code session run `/plugin install tavily --marketplace tavily-ai/skills`.
 4. **Clone and install:**
@@ -23,7 +23,7 @@ You need two keys and [uv](https://docs.astral.sh/uv/).
 5. **Smoke test:** you should see a cited answer.
 
    ```bash
-   uv run quickstart/claude.py "What's happening in my city this week?"
+   uv run quickstart/claude.py "What shipped in AI this week?"
    ```
 
 No Claude credits yet? One working key per team is enough: pair with a teammate and tell your host.
