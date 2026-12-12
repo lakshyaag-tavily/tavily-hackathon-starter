@@ -12,10 +12,13 @@ from guide import find_architects, find_contractors, quick_pages, research
 PAGE_FILE = Path(__file__).parent / "index.html"  # read per request so design edits show on refresh
 
 
-NAV = (b'<style>#xnav{position:fixed;top:0;left:0;right:0;height:44px;z-index:99999;background:#fff;border-bottom:1px solid #d9dee6;display:flex;gap:4px;padding:0 12px;font:600 15px system-ui,sans-serif}'
-       b'#xnav a{display:flex;align-items:center;padding:0 12px;color:#4a5568;text-decoration:none;border-bottom:3px solid transparent}#xnav a.on{color:#1f5fa6;border-color:#1f5fa6}'
-       b'body{padding-top:44px!important;box-sizing:border-box}#map{height:calc(100vh - 44px)!important}</style>'
-       b'<nav id="xnav" aria-label="Main"><a href="/">Home</a><a href="/map" class="MAP">Map</a><a href="/#app">My application</a><a href="/violations" class="VIO">Violations</a></nav>')
+NAV = (b'<style>#xnav{position:fixed;top:0;left:0;right:0;height:88px;z-index:99999;background:#fff;border-bottom:1px solid #d9dee6;font-family:system-ui,sans-serif}'
+       b'#xnav .x1{height:44px;display:flex;align-items:center;gap:10px;padding:0 14px;font-weight:700;font-size:17px;white-space:nowrap;overflow:hidden;color:#1c2330}'
+       b'#xnav .x2{height:44px;display:flex;gap:2px;padding:0 8px;overflow-x:auto;font-weight:600;font-size:15px}'
+       b'#xnav a{display:flex;align-items:center;padding:0 12px;color:#4a5568;text-decoration:none;border-bottom:3px solid transparent;white-space:nowrap}#xnav a.on{color:#1f5fa6;border-color:#1f5fa6}'
+       b'body{padding-top:88px!important;box-sizing:border-box}#map{height:calc(100vh - 88px)!important}</style>'
+       b'<div id="xnav"><div class="x1"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><polygon fill="#c8202f" points="12,1 14.75,7.24 21.53,6.5 17.5,12 21.53,17.5 14.75,16.76 12,23 9.25,16.76 2.47,17.5 6.5,12 2.47,6.5 9.25,7.24"/></svg>Chicago&#39;s Personal Building Permit Expeditor</div>'
+       b'<nav class="x2" aria-label="Main"><a href="/">Home</a><a href="/map" class="MAP">Map</a><a href="/#app">My application</a><a href="/violations" class="VIO">Violations</a><a href="/leads" class="LEAD">For contractors</a></nav></div>')
 
 
 def with_nav(page: bytes, on: bytes, framed: bool = False) -> bytes:
@@ -41,7 +44,7 @@ class Handler(BaseHTTPRequestHandler):
         elif self.path.split("?")[0] == "/violations":
             self._send(200, with_nav((Path(__file__).parent / "violations.html").read_bytes(), b"VIO"), "text/html; charset=utf-8")
         elif self.path.split("?")[0] == "/leads":
-            self._send(200, (Path(__file__).parent / "leads.html").read_bytes(), "text/html; charset=utf-8")
+            self._send(200, with_nav((Path(__file__).parent / "leads.html").read_bytes(), b"LEAD"), "text/html; charset=utf-8")
         elif self.path == "/map":  # built by map_311.py; read per request so a rebuild shows without a restart
             f = Path(__file__).parent / "311_map.html"
             if f.exists():

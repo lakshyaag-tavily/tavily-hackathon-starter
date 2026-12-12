@@ -109,7 +109,7 @@ def main():
 
 
 TEMPLATE = """<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Chicago permits and 311 complaints by community area</title>
+<title>Permits and 311 complaints by community area | Chicago's Personal Building Permit Expeditor</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>body{margin:0;font:15px/1.4 system-ui,sans-serif;color:#1c2330}#map{height:100vh}
 .panel{background:#fff;padding:12px 14px;border-radius:8px;box-shadow:0 1px 6px #0004;max-width:300px}

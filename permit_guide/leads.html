@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<title>Violation leads for contractors | Chicago's Personal Building Permit Expeditor</title>
+<style>
+  :root { --ink:#14213a; --muted:#475770; --line:#d3dbe6; --bg:#f2f5f9; --card:#fff; --blue:#0b5fa5; --blue-tint:#e6f0f9; --red:#a3261c; --amber:#b86e00; --green:#1b6e41; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--ink); background:var(--bg); }
+  main { max-width:1200px; margin:0 auto; padding:24px 16px 48px; }
+  a { color:var(--blue); }
+  h1 { font-size:1.5rem; margin:.5rem 0 .25rem; }
+  .muted { color:var(--muted); }
+  form { display:flex; gap:8px; margin:16px 0 8px; }
+  input { flex:1; padding:10px 12px; border:1px solid var(--line); border-radius:8px; font:inherit; }
+  button { padding:10px 16px; border:0; border-radius:8px; background:var(--blue); color:#fff; font:inherit; font-weight:600; cursor:pointer; }
+  button.ghost { background:none; color:var(--blue); padding:6px 4px; font-weight:500; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; margin:8px 0 16px; }
+  .chip { padding:6px 12px; border:1px solid var(--line); border-radius:99px; background:#fff; color:var(--ink); font-weight:500; }
+  .chip[aria-pressed="true"] { background:var(--blue); color:#fff; border-color:var(--blue); }
+  .split { display:block; }
+  #map { display:none; height:340px; border-radius:12px; border:1px solid var(--line); margin-bottom:12px; }
+  #map.on { display:block; }
+  #mapbtn { margin:8px 0; }
+  @media (min-width:900px) {
+    .split { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px; align-items:start; }
+    #map { display:block; position:sticky; top:12px; height:calc(100vh - 24px); order:2; margin:0; }
+    #mapbtn { display:none; }
+    .grid { grid-template-columns:1fr; }
+  }
+  h1 { display:flex; align-items:center; gap:10px; font-size:1.8rem; letter-spacing:-.02em; }
+  .mark { display:inline-grid; place-items:center; width:32px; height:32px; border-radius:8px; background:var(--blue); color:#fff; font-size:1.1rem; }
+  .tag-line { font-weight:600; margin:0 0 4px; }
+  .tabs { display:flex; gap:4px; border-bottom:1px solid var(--line); margin:12px 0; }
+  .tabs button { background:none; color:var(--muted); border-radius:8px 8px 0 0; font-weight:600; }
+  .tabs button[aria-selected="true"] { color:var(--blue); box-shadow:inset 0 -3px var(--blue); }
+  #about { display:none; } #about.on { display:block; }
+  .wire { display:grid; grid-template-columns:1fr 1fr; gap:8px; background:#fff; border:1px solid var(--line); border-radius:12px; padding:12px; max-width:560px; }
+  .wire > div { border:1.5px dashed var(--line); border-radius:8px; padding:8px; position:relative; font-size:.85rem; color:var(--muted); min-height:44px; }
+  .wire .full { grid-column:1 / -1; }
+  .n { display:inline-grid; place-items:center; width:22px; height:22px; border-radius:50%; background:var(--blue); color:#fff; font-size:.75rem; font-weight:700; margin-right:6px; }
+  #about ol { padding-left:0; list-style:none; max-width:680px; } #about li { margin:10px 0; } #about li b { color:var(--ink); }
+  .card.hot { box-shadow:0 0 0 2px var(--blue); }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:12px; }
+  .card { background:var(--card); border:1px solid var(--line); border-left:6px solid var(--green); border-radius:12px; padding:14px 16px; }
+  .card.aging { border-left-color:var(--amber); } .card.overdue { border-left-color:var(--red); }
+  .top { display:flex; justify-content:space-between; align-items:baseline; gap:8px; }
+  .count { font-size:1.6rem; font-weight:800; line-height:1; } .count small { font-size:.75rem; font-weight:600; color:var(--muted); display:block; text-align:right; }
+  .tags { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0; }
+  .tag { font-size:.8rem; padding:2px 8px; border-radius:99px; background:var(--blue-tint); color:var(--blue); font-weight:600; }
+  .head { font-weight:600; margin:4px 0; }
+  .meta { font-size:.85rem; color:var(--muted); }
+  .actions { display:flex; justify-content:space-between; align-items:center; margin-top:10px; }
+  details p { font-size:.9rem; margin:.4rem 0; }
+  dialog { width:min(560px,92vw); border:1px solid var(--line); border-radius:12px; padding:16px; }
+  dialog textarea { width:100%; height:260px; font:inherit; padding:10px; border:1px solid var(--line); border-radius:8px; }
+  .legend { font-size:.85rem; color:var(--muted); display:flex; gap:14px; flex-wrap:wrap; }
+  .dot { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:4px; }
+</style>
+</head>
+<body>
+<main>
+  <a href="/">&larr; Back to home</a>
+  <h1>Violation leads for contractors</h1>
+  <p class="muted">Open Chicago building violations, grouped by building. Pick your trade, then draft a note to the owner.</p>
+  <div class="tabs" role="tablist"><button role="tab" id="t-leads" aria-selected="true">Leads</button><button role="tab" id="t-about" aria-selected="false">About</button></div>
+  <section id="about" aria-label="About Chicago's Personal Building Permit Expeditor">
+    <p class="muted">How the page fits together. Numbers match the map below.</p>
+    <div class="wire" aria-hidden="true">
+      <div class="full"><span class="n">1</span>Street search</div>
+      <div class="full"><span class="n">2</span>Trade chips</div>
+      <div><span class="n">3</span>Building card<br><span class="n">4</span>Color edge<br><span class="n">5</span>Count</div>
+      <div><span class="n">6</span>Map pins</div>
+      <div class="full"><span class="n">7</span>Details &nbsp; <span class="n">8</span>Draft pitch</div>
+    </div>
+    <ol>
+      <li><span class="n">1</span><b>Street search.</b> Narrows the list to one street. Leave it empty for all of Chicago.</li>
+      <li><span class="n">2</span><b>Trade chips.</b> Show only buildings where your trade is needed. Matching is by keyword, so confirm scope on site.</li>
+      <li><span class="n">3</span><b>Building card.</b> One building, with its open violations grouped together. Buildings with more violations rank first.</li>
+      <li><span class="n">4</span><b>Color edge.</b> Green: oldest violation under 6 months. Amber: 6-12 months. Red: over a year, so the owner has been under pressure the longest.</li>
+      <li><span class="n">5</span><b>Count.</b> Open violations at that address.</li>
+      <li><span class="n">6</span><b>Map pins.</b> Same colors as the cards, bigger for more violations. Click a pin to jump to its card.</li>
+      <li><span class="n">7</span><b>Details.</b> The city's original violation text, kept as the citation.</li>
+      <li><span class="n">8</span><b>Draft pitch.</b> An editable note to the owner naming the violations and likely permit. You send it yourself.</li>
+    </ol>
+    <p class="muted">Data: City of Chicago Building Violations (open, last two years), fetched live. No owner contact details are used.</p>
+  </section>
+  <div id="leads">
+  <form id="f"><input id="q" aria-label="Street name (optional)" placeholder="Narrow by street, e.g. MILWAUKEE (optional)"><button>Find leads</button></form>
+  <div class="chips" id="chips" role="group" aria-label="Filter by trade"></div>
+  <div class="legend"><span><i class="dot" style="background:var(--green)"></i>Under 6 months</span><span><i class="dot" style="background:var(--amber)"></i>6-12 months</span><span><i class="dot" style="background:var(--red)"></i>Over a year open</span></div>
+  <p id="status" class="muted" aria-live="polite"></p>
+  <button id="mapbtn" type="button" class="chip">Show map</button>
+  <div class="split"><div id="map" aria-label="Map of buildings with open violations"></div><div class="grid" id="out"></div></div>
+  </div>
+  <p class="muted">Source: <a href="https://data.cityofchicago.org/Buildings/Building-Violations/22u3-xenr" target="_blank" rel="noopener noreferrer">Chicago Data Portal</a>. Trades and permits are keyword guesses from the violation text; confirm scope on site and with the city.</p>
+</main>
+<dialog id="dlg"><h2 style="margin-top:0">Draft note to the owner</h2><textarea id="pitch" aria-label="Pitch draft"></textarea>
+  <div class="actions"><button class="ghost" id="close" type="button">Close</button><button id="copy" type="button">Copy</button></div>
+  <p class="muted">Edit your name, license and price, then send it yourself. Nothing is sent from here.</p></dialog>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+function add(p, tag, text, cls) { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; p.append(e); return e; }
+// shortcut: keyword matching, not AI; upgrade to a Claude tagger if accuracy matters.
+const TRADES = {
+  Electrical: [/electric|wiring|wire|circuit|outlet|panel/i, "Electrical permit (Express)"],
+  Plumbing: [/plumb|sewer|drain|water|pipe|leak|fixture/i, "Plumbing permit (Express)"],
+  Roofing: [/roof|gutter|flashing|downspout/i, "Roof permit (Express)"],
+  Masonry: [/masonry|brick|tuckpoint|mortar|chimney|parapet|foundation|lintel/i, "Standard Plan Review if structural"],
+  Carpentry: [/porch|deck|stair|rail|guard|balcony|wood|floor|ceiling|door|window|rotted|joist/i, "Porch and stair work usually needs Standard Plan Review"],
+  HVAC: [/heat|furnace|boiler|ventilat|hvac|exhaust|gas/i, "HVAC permit (Express)"],
+  Painting: [/paint|plaster|peeling|stucco|wall/i, "Usually no permit for cosmetic repair"],
+  Safety: [/smoke|carbon|fire|egress|alarm/i, "Check with the Department of Buildings"],
+};
+const tradesOf = t => { const m = Object.keys(TRADES).filter(k => TRADES[k][0].test(t)); return m.length ? m : ["General"]; };
+const MS = 864e5, age = d => (Date.now() - new Date(d)) / MS;
+const state = { groups: [], trade: "All" };
+const map = L.map("map").setView([41.8781, -87.6298], 11), pins = L.layerGroup().addTo(map);
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom:18, attribution:"&copy; OpenStreetMap" }).addTo(map);
+const COLOR = d => d > 365 ? "#a3261c" : d > 180 ? "#b86e00" : "#1b6e41";
+const tab = which => { $("leads").style.display = which === "about" ? "none" : ""; $("about").classList.toggle("on", which === "about");
+  $("t-leads").setAttribute("aria-selected", String(which !== "about")); $("t-about").setAttribute("aria-selected", String(which === "about")); map.invalidateSize(); };
+$("t-leads").onclick = () => tab("leads"); $("t-about").onclick = () => tab("about");
+$("mapbtn").onclick = () => { const on = $("map").classList.toggle("on"); $("mapbtn").textContent = on ? "Hide map" : "Show map"; map.invalidateSize(); };
+
+function plain(s) { s = (s || "Violation on file").replace(/\s+/g, " ").toLowerCase(); s = s[0].toUpperCase() + s.slice(1); return s.length > 70 ? s.slice(0, 67) + "…" : s; }
+
+const ordered = g => state.trade !== "All" && g.trades.has(state.trade) ? [state.trade, ...[...g.trades].filter(t => t !== state.trade)] : [...g.trades];
+
+function render() {
+  const out = $("out"); out.replaceChildren(); pins.clearLayers(); const pts = [];
+  const list = state.groups.filter(g => state.trade === "All" || g.trades.has(state.trade));
+  $("status").textContent = list.length + " building" + (list.length === 1 ? "" : "s") + " with open violations" + (state.trade === "All" ? "" : " for " + state.trade) + ".";
+  list.slice(0, 60).forEach(g => {
+    const days = Math.round(g.oldest), c = add(out, "div", "", "card " + (days > 365 ? "overdue" : days > 180 ? "aging" : ""));
+    const top = add(c, "div", "", "top"); add(top, "strong", g.address);
+    const n = add(top, "div", String(g.rows.length), "count"); add(n, "small", "open");
+    const tags = add(c, "div", "", "tags"); ordered(g).slice(0, 4).forEach(t => add(tags, "span", t, "tag"));
+    if (g.trades.size > 4) add(tags, "span", "+" + (g.trades.size - 4), "tag");
+    add(c, "div", plain(g.rows[0].violation_description), "head");
+    const first = ordered(g)[0];
+    add(c, "div", "Oldest: " + (days > 60 ? Math.round(days / 30) + " months" : days + " days") + " · Permit: " + (TRADES[first] ? TRADES[first][1] : "Confirm with the city"), "meta");
+    const det = add(c, "details"); add(det, "summary", "Details");
+    g.rows.slice(0, 8).forEach(r => add(det, "p", (r.violation_code ? r.violation_code + ": " : "") + (r.violation_description || "")));
+    if (g.lat) {
+      const m = L.circleMarker([g.lat, g.lon], { radius:5 + Math.min(g.rows.length, 20) / 2, color:COLOR(days), fillOpacity:.6 }).addTo(pins);
+      m.bindTooltip(g.address + " \u00b7 " + g.rows.length + " open");
+      m.on("click", () => { c.scrollIntoView({ behavior:"smooth", block:"center" }); c.classList.add("hot"); setTimeout(() => c.classList.remove("hot"), 1500); });
+      c.onmouseenter = () => m.setStyle({ weight:4 }); c.onmouseleave = () => m.setStyle({ weight:3 });
+      pts.push([g.lat, g.lon]);
+    }
+    const act = add(c, "div", "", "actions"); add(act, "span", "");
+    const b = add(act, "button", "Draft pitch"); b.type = "button"; b.onclick = () => pitch(g);
+  });
+  if (pts.length) map.fitBounds(pts, { padding:[20, 20], maxZoom:15 });
+}
+
+function pitch(g) {
+  const first = ordered(g)[0], permit = TRADES[first] ? TRADES[first][1] : "the right permit";
+  const mine = g.rows.filter(r => tradesOf((r.violation_description || "") + " " + (r.violation_inspector_comments || "")).includes(first));
+  const items = (mine.length ? mine : g.rows).slice(0, 3).map(r => "- " + plain(r.violation_description)).join("\n");
+  $("pitch").value = `Hello,\n\nI'm a Chicago contractor specializing in ${first === "General" ? "general repairs" : first.toLowerCase()}. The City's records show ${g.rows.length} open building violation${g.rows.length === 1 ? "" : "s"} at ${g.address}, including:\n${items}\n\nI can inspect the property, give you a written quote, and handle the permit (${permit}) so the violations can be cleared. A short site visit is free.\n\n[Your name] · [License #] · [Phone]`;
+  $("dlg").showModal();
+}
+
+async function load() {
+  const since = new Date(Date.now() - 730 * MS).toISOString().slice(0, 10), st = $("q").value.trim().replace(/'/g, "''").toUpperCase();
+  const where = `violation_status='OPEN' AND violation_date>'${since}'` + (st ? ` AND upper(address) like '%${st}%'` : "");
+  $("status").textContent = "Loading…"; $("out").replaceChildren();
+  try {
+    const r = await fetch("https://data.cityofchicago.org/resource/22u3-xenr.json?" + new URLSearchParams({ "$where": where, "$order": "violation_date DESC", "$limit": 2000 }));
+    if (!r.ok) throw new Error("the city data portal returned " + r.status);
+    const by = {};
+    (await r.json()).forEach(v => { if (v.address) (by[v.address] ||= []).push(v); });
+    state.groups = Object.entries(by).map(([address, rows]) => {
+      const hits = {};  // trade -> violation count, so the most common trades come first
+      rows.forEach(v => tradesOf((v.violation_description || "") + " " + (v.violation_inspector_comments || "")).forEach(t => hits[t] = (hits[t] || 0) + 1));
+      const trades = new Set(Object.keys(hits).filter(t => t !== "General" || Object.keys(hits).length === 1).sort((a, b) => hits[b] - hits[a]));
+      const w = rows.find(v => v.latitude);
+      return { address, rows, trades, lat: w && +w.latitude, lon: w && +w.longitude, oldest: Math.max(...rows.map(v => age(v.violation_date))) };
+    }).sort((a, b) => b.rows.length - a.rows.length || b.oldest - a.oldest);
+    const all = new Set(state.groups.flatMap(g => [...g.trades]));
+    const chips = $("chips"); chips.replaceChildren();
+    ["All", ...Object.keys(TRADES), "General"].filter(t => t === "All" || all.has(t)).forEach(t => {
+      const b = add(chips, "button", t, "chip"); b.type = "button"; b.setAttribute("aria-pressed", String(t === state.trade));
+      b.onclick = () => { state.trade = t; chips.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b))); render(); };
+    });
+    if (state.trade !== "All" && !all.has(state.trade)) state.trade = "All";
+    render();
+  } catch (e) { $("status").textContent = "Could not load leads: " + e.message + "."; }
+}
+$("f").addEventListener("submit", e => { e.preventDefault(); load(); });
+$("close").onclick = () => $("dlg").close();
+$("copy").onclick = async () => { await navigator.clipboard.writeText($("pitch").value); $("copy").textContent = "Copied"; setTimeout(() => $("copy").textContent = "Copy", 1500); };
+load();
+</script>
+</body>
+</html>
