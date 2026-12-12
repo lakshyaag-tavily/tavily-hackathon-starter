@@ -63,6 +63,7 @@ ANSWERS = Path(__file__).parent / ".answer_cache.json"
 ANSWER_TTL = 7 * 24 * 3600
 CHIPS = ["build a rear porch on my two-flat", "add a dormer to my brick bungalow", "renovate the interior of my storefront"]
 _lock = threading.Lock()
+SEED = json.loads((Path(__file__).parent / "seed_answers.json").read_text()) if (Path(__file__).parent / "seed_answers.json").exists() else {}
 LABELS = {"PORCH.html": "Porch, deck and balcony permit instructions", "express-permits.html": "Express Permit Program",
           "SPR-permits.html": "Standard Plan Review", "self-cert-permits.html": "Self-Certification",
           "permit_fee_calculator.html": "Permit fee calculator", "forms.html": "Permit forms",
@@ -128,6 +129,8 @@ def research(goal: str, model: str) -> dict:
     hit = cache.get(key)
     if hit and time.time() - hit["t"] < ANSWER_TTL:
         return hit["res"]
+    if key in SEED:  # shipped with the repo so the example chips work without an API key
+        return SEED[key]
     res = _research(goal, model)
     with _lock:  # re-read so concurrent requests don't drop each other's entries
         cache = json.loads(ANSWERS.read_text()) if ANSWERS.exists() else {}

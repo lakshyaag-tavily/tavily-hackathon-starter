@@ -3,12 +3,14 @@
     uv run --env-file .env python permit_guide/server.py   ->  http://127.0.0.1:8765
 """
 import json
+import os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 from guide import find_architects, find_contractors, quick_pages, research
 
+PORT = int(os.environ.get("PORT", 8765))
 PAGE_FILE = Path(__file__).parent / "index.html"  # read per request so design edits show on refresh
 
 
@@ -70,13 +72,13 @@ class Handler(BaseHTTPRequestHandler):
             out = {"data": res["content"], "sources": res.get("sources", [])}
             self._send(200, json.dumps(out).encode(), "application/json")
         except Exception as e:  # report to the UI instead of a dropped connection
-            self._send(500, json.dumps({"error": str(e)}).encode(), "application/json")
+            msg = str(e) if os.environ.get("TAVILY_API_KEY") else "No Tavily API key is set on this server. Try one of the example chips, or add TAVILY_API_KEY to .env (see README)."
+            self._send(500, json.dumps({"error": msg}).encode(), "application/json")
 
 
 if __name__ == "__main__":
     import os
     if not os.environ.get("TAVILY_API_KEY"):  # .env is gitignored, so a fresh clone has no key
-        raise SystemExit("TAVILY_API_KEY is not set. Copy .env.example to .env, add your Tavily key (https://app.tavily.com/), "
-                         "then run: uv run --env-file .env python permit_guide/server.py")
-    print("Permit guide at http://127.0.0.1:8765")
-    ThreadingHTTPServer(("127.0.0.1", 8765), Handler).serve_forever()
+        print("No TAVILY_API_KEY set: the three example chips still work; other projects need a key in .env (see README).")
+    print(f"Permit guide at http://127.0.0.1:{PORT}")
+    ThreadingHTTPServer(("127.0.0.1", PORT), Handler).serve_forever()
