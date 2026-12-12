@@ -114,7 +114,7 @@ TEMPLATE = """<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta n
 <style>body{margin:0;font:15px/1.4 system-ui,sans-serif;color:#1c2330}#map{height:100vh}
 .panel{background:#fff;padding:12px 14px;border-radius:8px;box-shadow:0 1px 6px #0004;max-width:300px}
 .panel h1{font-size:16px;margin:0 0 4px}.panel p,.panel li{font-size:13px;margin:4px 0;color:#5d6675}.panel ul{padding-left:18px;margin:4px 0}
-.leaflet-control-layers{font-size:13px}.leaflet-tile-pane{filter:grayscale(1) brightness(1.3) contrast(.4)}.leg i{display:inline-block;width:18px;height:12px;margin-right:6px}</style></head><body><div id="map"></div>
+.leaflet-control-layers{font-size:13px}.leg i{display:inline-block;width:18px;height:12px;margin-right:6px}</style></head><body><div id="map"></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script>
 const geo=__GEO__, data=__DATA__, permits=__PERMITS__, rate=__RATE__, info=__INFO__, since="__SINCE__";
 const ramp=["#ffffcc","#ffeda0","#feb24c","#fd8d3c","#e31a1c","#800026"];
@@ -122,7 +122,7 @@ const money=n=>"$"+Math.round(n).toLocaleString();
 const metrics={complaints:{label:"311 permit-related complaints",val:a=>(data[a]||{}).total||0,fmt:n=>n.toLocaleString()+" requests"},
  wait:{label:"Estimated cost of waiting for permits",val:a=>(permits[a]||{}).wait||0,fmt:money}};
 const map=L.map("map").setView([41.84,-87.68],10);
-L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:"&copy; OpenStreetMap contributors"}).addTo(map);
+L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}",{maxZoom:16,attribution:"Esri, HERE, Garmin, OpenStreetMap contributors"}).addTo(map);
 const tip=f=>{const a=f.properties.area_numbe,d=data[a]||{total:0,types:{}},p=permits[a];
  return `<b>${f.properties.community}</b><br>${d.total.toLocaleString()} permit-related 311 requests<br>`+Object.entries(d.types).sort((x,y)=>y[1]-x[1]).map(([t,n])=>`&nbsp;&nbsp;${t}: ${n}`).join("<br>")+
  (p?`<hr>${p.n.toLocaleString()} renovation/new-construction permits issued<br>Median ${p.median_days} days to issue<br>Fees paid ${money(p.fees)}<br>Reported project cost ${money(p.cost)}<br><b>Est. cost of waiting ${money(p.wait)}</b>`:"<hr>No renovation/new-construction permits issued");};
