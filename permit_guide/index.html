@@ -150,6 +150,10 @@
   #conCard li { padding:10px 0; border-top:1px solid var(--line); }
   #conCard li a { font-weight:600; overflow-wrap:anywhere; }
   #conCard li span { display:block; font-size:14px; color:var(--muted); margin-top:2px; }
+  .mapbox { margin-top:20px; }
+  .mapbox > summary { min-height:44px; display:flex; align-items:center; cursor:pointer; font-weight:600; }
+  .mapbox iframe { width:100%; height:420px; border:1px solid var(--line); border-radius:8px; margin-top:8px; }
+  @media (max-width:560px) { .mapbox iframe { height:340px; } }
   .nudge { margin-top:12px; font-size:15px; }
   .nudge button { background:none; border:0; padding:0; color:var(--blue); text-decoration:underline; cursor:pointer; min-height:44px; }
   .note { color:var(--muted); font-size:15px; margin:12px 0 0; }
@@ -246,7 +250,6 @@
   <section id="intake" aria-labelledby="h1">
     <h1 id="h1">What are you building?</h1>
     <p class="sub">Describe your project. You get an ordered checklist of the City of Chicago building permits, forms and fees it needs, each linked to an official page.</p>
-    <p class="sub"><a href="/map">See where permit-related 311 complaints and permit delays are concentrated, by community area &rarr;</a></p>
     <p class="sub"><a href="https://webapps1.chicago.gov/buildingrecords/" target="_blank" rel="noopener noreferrer">Check if your property has building violations on file &rarr;</a></p>
     <form id="f" class="card" novalidate>
       <label class="lbl" for="goal">Your project</label>
@@ -277,6 +280,11 @@
       <button class="btn sm" id="cancelEdit" type="button" hidden style="margin-top:10px">Back to my checklist</button>
     </form>
     <div id="empty">
+      <details class="card mapbox" id="mapBox" open>
+        <summary>Where permit-related 311 complaints cluster</summary>
+        <p class="hint">Chicago's 77 community areas. <a href="/map">Open full screen &rarr;</a></p>
+        <iframe id="mapFrame" title="Map of permit-related 311 complaints by Chicago community area" loading="lazy" src="/map"></iframe>
+      </details>
       <p class="trust">Covers Chicago building permits: repairs, porches and decks, additions, renovations and new construction. If the City doesn't publish a fee or timeline, we say so instead of guessing.</p>
     </div>
   </section>
@@ -689,6 +697,7 @@ $("cancelEdit").addEventListener("click", () => { editing = false; render(); });
 $("address").addEventListener("input", () => {
   $("vioLink").href = "/violations" + ($("address").value.trim() ? "?address=" + encodeURIComponent($("address").value.trim()) : "");
 });
+if (matchMedia("(max-width:560px)").matches) $("mapBox").open = false;
 $("addDetails").addEventListener("click", () => { $("editDetails").click(); $("address").focus(); });
 $("archBtn").addEventListener("click", findArchitects);
 $("print").addEventListener("click", () => window.print());
