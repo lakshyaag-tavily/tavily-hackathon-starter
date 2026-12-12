@@ -22,6 +22,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path == "/":
             self._send(200, PAGE_FILE.read_bytes(), "text/html; charset=utf-8")
+        elif self.path.split("?")[0] == "/violations":
+            self._send(200, (Path(__file__).parent / "violations.html").read_bytes(), "text/html; charset=utf-8")
         elif self.path == "/map":  # built by map_311.py; read per request so a rebuild shows without a restart
             f = Path(__file__).parent / "311_map.html"
             if f.exists():

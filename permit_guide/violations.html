@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Building violations | Chicago Permit Expeditor</title>
+<style>
+  :root { --ink:#14213a; --muted:#475770; --line:#d3dbe6; --bg:#f2f5f9; --card:#fff; --blue:#0b5fa5; --green:#1b6e41; --green-tint:#eaf6ef; --red:#a3261c; --red-tint:#fcefed; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--ink); background:var(--bg); }
+  main { max-width:760px; margin:0 auto; padding:24px 16px 48px; }
+  a { color:var(--blue); }
+  h1 { font-size:1.5rem; margin:.5rem 0 .25rem; }
+  .muted { color:var(--muted); }
+  form { display:flex; gap:8px; margin:16px 0; }
+  input { flex:1; padding:10px 12px; border:1px solid var(--line); border-radius:8px; font:inherit; }
+  button { padding:10px 16px; border:0; border-radius:8px; background:var(--blue); color:#fff; font:inherit; font-weight:600; cursor:pointer; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 16px; margin:10px 0; }
+  .row { display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+  .badge { font-size:.8rem; font-weight:700; padding:2px 8px; border-radius:99px; background:var(--green-tint); color:var(--green); }
+  .badge.open { background:var(--red-tint); color:var(--red); }
+  .code { font-size:.85rem; color:var(--muted); }
+  p { margin:.4rem 0 0; }
+</style>
+</head>
+<body>
+<main>
+  <a href="/">&larr; Back to the permit guide</a>
+  <h1>Building violations on file</h1>
+  <p class="muted">City of Chicago Building Violations data, newest first. Match is by street address, so use the form "2700 N Milwaukee Ave".</p>
+  <form id="f"><input id="q" aria-label="Street address" placeholder="e.g. 2700 N Milwaukee Ave" required><button>Search</button></form>
+  <div id="out" aria-live="polite"></div>
+  <p class="muted">Source: <a href="https://data.cityofchicago.org/Buildings/Building-Violations/22u3-xenr" target="_blank" rel="noopener noreferrer">Chicago Data Portal</a>. For the official record, use the <a href="https://webapps1.chicago.gov/buildingrecords/" target="_blank" rel="noopener noreferrer">City's Building Records search</a>.</p>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+function add(parent, tag, text, cls) { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; parent.append(e); return e; }
+const day = s => s ? new Date(s).toLocaleDateString("en-US", { year:"numeric", month:"short", day:"numeric" }) : "";
+
+async function search(address) {
+  const out = $("out"); out.replaceChildren();
+  const a = address.trim().replace(/'/g, "''").toUpperCase();
+  if (!a) return;
+  add(out, "p", "Searching…", "muted");
+  try {
+    const url = "https://data.cityofchicago.org/resource/22u3-xenr.json?" + new URLSearchParams({ "$where": `upper(address) like '%${a}%'`, "$order": "violation_date DESC", "$limit": "50" });
+    const r = await fetch(url);
+    if (!r.ok) throw new Error("The city data portal returned " + r.status);
+    const rows = await r.json();
+    out.replaceChildren();
+    if (!rows.length) return add(out, "p", "No violations found for that address. Check the spelling and try the form \"2700 N Milwaukee Ave\".");
+    add(out, "p", rows.length + (rows.length === 50 ? "+" : "") + " violation record" + (rows.length === 1 ? "" : "s") + " found.", "muted");
+    for (const v of rows) {
+      const c = add(out, "div", "", "card");
+      const top = add(c, "div", "", "row");
+      add(top, "strong", v.address || "");
+      const open = (v.violation_status || "").toUpperCase() === "OPEN";
+      add(top, "span", v.violation_status || "UNKNOWN", "badge" + (open ? " open" : ""));
+      add(c, "div", [day(v.violation_date), v.violation_code, v.inspection_status && "Inspection: " + v.inspection_status].filter(Boolean).join(" · "), "code");
+      add(c, "p", v.violation_description || "").style.fontWeight = "600";
+      if (v.violation_ordinance) add(c, "p", v.violation_ordinance, "muted");
+      if (v.violation_inspector_comments) add(c, "p", v.violation_inspector_comments);
+    }
+  } catch (e) {
+    out.replaceChildren(); add(out, "p", "Could not load violations: " + e.message + ". Try the City's Building Records search below.");
+  }
+}
+
+const initial = new URLSearchParams(location.search).get("address") || "";
+$("q").value = initial; search(initial);
+$("f").addEventListener("submit", e => { e.preventDefault(); history.replaceState(null, "", "?address=" + encodeURIComponent($("q").value)); search($("q").value); });
+</script>
+</body>
+</html>

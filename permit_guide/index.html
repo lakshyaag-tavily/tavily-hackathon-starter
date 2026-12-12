@@ -241,7 +241,7 @@
     <p class="sub">Describe your project. You get an ordered checklist of the City of Chicago building permits, forms and fees it needs, each linked to an official page.</p>
     <p class="sub"><a href="/map">See where permit-related 311 complaints and permit delays are concentrated, by community area &rarr;</a></p>
     <p class="sub"><a href="https://webapps1.chicago.gov/buildingrecords/" target="_blank" rel="noopener noreferrer">Check if your property has building violations on file &rarr;</a></p>
-    <p class="sub" id="vioRow" hidden><a id="vioLink" href="#" target="_blank" rel="noopener noreferrer">Look up violations for this address (raw city data) &rarr;</a></p>
+    <p class="sub" id="vioRow" hidden><a id="vioLink" href="#" target="_blank" rel="noopener noreferrer">Look up violations for this address &rarr;</a></p>
     <form id="f" class="card" novalidate>
       <label class="lbl" for="goal">Your project</label>
       <textarea id="goal" rows="2" maxlength="300" required placeholder="e.g. rebuild the rear porch on my two-flat"></textarea>
@@ -647,9 +647,8 @@ $("nextGo").addEventListener("click", () => {
 $("cancelEdit").addEventListener("click", () => { editing = false; render(); });
 // Prefill the city's violations dataset with the typed address (the Building Records site takes no URL params).
 $("address").addEventListener("input", () => {
-  const a = $("address").value.trim().replace(/'/g, "''").toUpperCase();
-  $("vioRow").hidden = !a;
-  $("vioLink").href = "https://data.cityofchicago.org/resource/22u3-xenr.json?" + new URLSearchParams({ "$where": `upper(address) like '%${a}%'`, "$order": "violation_date DESC", "$limit": "50" });
+  $("vioRow").hidden = !$("address").value.trim();
+  $("vioLink").href = "/violations?address=" + encodeURIComponent($("address").value.trim());
 });
 $("addDetails").addEventListener("click", () => { $("editDetails").click(); $("address").focus(); });
 $("archBtn").addEventListener("click", findArchitects);
