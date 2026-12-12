@@ -74,5 +74,9 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
+    import os
+    if not os.environ.get("TAVILY_API_KEY"):  # .env is gitignored, so a fresh clone has no key
+        raise SystemExit("TAVILY_API_KEY is not set. Copy .env.example to .env, add your Tavily key (https://app.tavily.com/), "
+                         "then run: uv run --env-file .env python permit_guide/server.py")
     print("Permit guide at http://127.0.0.1:8765")
     ThreadingHTTPServer(("127.0.0.1", 8765), Handler).serve_forever()
