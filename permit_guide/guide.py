@@ -40,9 +40,11 @@ SCHEMA = {
             },
         },
         "watch_out_for": {"type": "array", "items": STR, "description": "Common mistakes, zoning limits, or things that can delay approval."},
+        "architect_needed": {"type": "string", "enum": ["yes", "maybe", "no"], "description": "Does this project need a licensed Illinois architect (or structural engineer) to prepare and seal drawings for the permit? 'maybe' if it depends on size, use or occupancy."},
+        "architect_note": {"type": "string", "description": "1-2 plain sentences on when an architect is required for THIS kind of work in Chicago (e.g. drawings must be sealed, exemptions for small single-family work), citing the rule as the City states it. Say so if the City pages do not state it."},
         "who_to_call": {"type": "string", "description": "Best city office or phone number for questions, e.g. 311 or BACP."},
     },
-    "required": ["summary", "steps", "who_to_call"],
+    "required": ["summary", "steps", "who_to_call", "architect_needed", "architect_note"],
 }
 
 DOB = "https://www.chicago.gov/city/en/depts/bldgs/provdrs/permits/svcs/"
@@ -62,6 +64,7 @@ PROMPT = (
     "List every City of Chicago (and where relevant Cook County or State of Illinois) building permit, "
     "license, registration and inspection they need, in the order to obtain them, with fees and timelines. "
     "Use only official government sources (chicago.gov, cityofchicago.org, cookcountyil.gov, illinois.gov). "
+    "Also say whether a licensed architect or structural engineer is required to prepare the permit drawings. "
     "If something is unclear or not found, say so rather than guessing."
     "{pages}"
 )
@@ -114,6 +117,14 @@ def research(goal: str, model: str) -> dict:
     return res
 
 
+def find_architects(place: str = "") -> list[dict]:
+    """Web search for Chicago architects who handle this kind of permit work. Results are leads, not endorsements."""
+    q = f"architecture firm Chicago residential architect {place} permit drawings".replace("  ", " ")
+    skip = ["reddit.com", "quora.com", "yelp.com", "facebook.com", "instagram.com", "youtube.com"]
+    res = TavilyClient().search(q, max_results=8, exclude_domains=skip)
+    return [{"title": r["title"], "url": r["url"], "snippet": r["content"][:220]} for r in res["results"]]
+
+
 def render(res: dict) -> str:
     d = res["content"]
     if isinstance(d, str):  # shortcut: assumes the API returns parsed JSON; fall back to raw text if not
@@ -126,6 +137,8 @@ def render(res: dict) -> str:
         )
     if d.get("watch_out_for"):
         out.append("## Watch out for\n" + "\n".join(f"- {w}" for w in d["watch_out_for"]) + "\n")
+    if d.get("architect_note"):
+        out.append(f"## Do you need an architect? ({d.get('architect_needed', 'maybe')})\n{d['architect_note']}\n")
     out.append(f"## Questions?\n{d['who_to_call']}\n")
     out.append("## Sources\n" + "\n".join(f"- [{s.get('title', s['url'])}]({s['url']})" for s in res.get("sources", [])))
     out.append("\n*Verify with the city before applying: fees and rules change.*")

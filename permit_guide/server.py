@@ -6,7 +6,7 @@ import json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from guide import research
+from guide import find_architects, research
 
 PAGE_FILE = Path(__file__).parent / "index.html"  # read per request so design edits show on refresh
 
@@ -32,10 +32,13 @@ class Handler(BaseHTTPRequestHandler):
             self._send(404, b"not found", "text/plain")
 
     def do_POST(self):
-        if self.path != "/api/guide":
+        if self.path not in ("/api/guide", "/api/architects"):
             return self._send(404, b"not found", "text/plain")
         try:
             body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
+            if self.path == "/api/architects":
+                out = {"results": find_architects(body.get("address", "").strip()[:100])}
+                return self._send(200, json.dumps(out).encode(), "application/json")
             goal = body["goal"].strip()[:500]
             if not goal:
                 raise ValueError("goal required")
