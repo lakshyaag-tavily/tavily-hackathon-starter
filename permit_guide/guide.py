@@ -117,12 +117,14 @@ def research(goal: str, model: str) -> dict:
     return res
 
 
-def find_architects(place: str = "") -> list[dict]:
-    """Web search for Chicago architects who handle this kind of permit work. Results are leads, not endorsements."""
-    q = f"architecture firm Chicago residential architect {place} permit drawings".replace("  ", " ")
-    skip = ["reddit.com", "quora.com", "yelp.com", "facebook.com", "instagram.com", "youtube.com"]
-    res = TavilyClient().search(q, max_results=8, exclude_domains=skip)
-    return [{"title": r["title"], "url": r["url"], "snippet": r["content"][:220]} for r in res["results"]]
+def find_architects(place: str = "", goal: str = "") -> list[dict]:
+    """Tavily search for Chicago architecture firms that do this kind of permit work near `place`. Leads, not endorsements."""
+    q = f"Chicago architecture firm that designs and files permit drawings for {goal or 'residential building projects'}" + (f" near {place}" if place else "")
+    skip = ["reddit.com", "quora.com", "yelp.com", "facebook.com", "instagram.com", "youtube.com", "bark.com",
+            "homeguide.com", "thumbtack.com", "angi.com", "houzz.com", "porch.com", "linkedin.com"]
+    res = TavilyClient().search(q, max_results=8, search_depth="advanced", exclude_domains=skip)
+    clean = lambda t: re.sub(r"[#*_>`|\[\]]+|\s+", " ", t).strip()[:200]
+    return [{"title": clean(r["title"]), "url": r["url"], "snippet": clean(r["content"])} for r in res["results"]]
 
 
 def render(res: dict) -> str:

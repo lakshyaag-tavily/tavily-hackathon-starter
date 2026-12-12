@@ -39,7 +39,7 @@ class Handler(BaseHTTPRequestHandler):
         try:
             body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
             if self.path == "/api/architects":
-                out = {"results": find_architects(body.get("address", "").strip()[:100])}
+                out = {"results": find_architects(body.get("address", "").strip()[:100], body.get("goal", "").strip()[:200])}
                 return self._send(200, json.dumps(out).encode(), "application/json")
             goal = body["goal"].strip()[:500]
             if not goal:

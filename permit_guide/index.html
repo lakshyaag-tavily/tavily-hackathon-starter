@@ -26,6 +26,7 @@
   header.top div { max-width:760px; margin:0 auto; padding:14px 16px; display:flex; align-items:center; gap:10px; }
   header.top svg { width:26px; height:26px; flex:none; }
   header.top strong { font-size:18px; letter-spacing:-.01em; }
+  header.top a { margin-left:auto; font-size:14px; font-weight:600; color:var(--blue); white-space:nowrap; }
   header.top span { color:var(--muted); font-size:14px; margin-left:auto; }
 
   @media (max-width:480px) { header.top span { display:none; } header.top strong { font-size:17px; white-space:nowrap; } }
@@ -200,7 +201,7 @@
   }
   @media print {
     body { background:#fff; }
-    .flagbar, header.top span, #nextbar, #intake, #process, #progress, #error, #toast, .tools, .nudge, .tbtn svg, .call, .skel { display:none !important; }
+    .flagbar, header.top span, header.top a, #nextbar, #intake, #process, #progress, #error, #toast, .tools, .nudge, .tbtn svg, .call, .skel { display:none !important; }
     .body[hidden] { display:block !important; }
     details.docs:not([open]) ul { display:block; }
     .card { break-inside:avoid; border-color:#999; }
@@ -213,6 +214,7 @@
 <header class="top"><div>
   <svg viewBox="0 0 24 24" aria-hidden="true"><polygon fill="#c8202f" points="12,1 14.75,7.24 21.53,6.5 17.5,12 21.53,17.5 14.75,16.76 12,23 9.25,16.76 2.47,17.5 6.5,12 2.47,6.5 9.25,7.24"/></svg>
   <strong>Chicago's Personal Building Permit Expeditor</strong>
+  <a id="vioLink" href="/violations">Check building violations</a>
 </div></header>
 
 <main>
@@ -241,7 +243,6 @@
     <p class="sub">Describe your project. You get an ordered checklist of the City of Chicago building permits, forms and fees it needs, each linked to an official page.</p>
     <p class="sub"><a href="/map">See where permit-related 311 complaints and permit delays are concentrated, by community area &rarr;</a></p>
     <p class="sub"><a href="https://webapps1.chicago.gov/buildingrecords/" target="_blank" rel="noopener noreferrer">Check if your property has building violations on file &rarr;</a></p>
-    <p class="sub" id="vioRow" hidden><a id="vioLink" href="#" target="_blank" rel="noopener noreferrer">Look up violations for this address &rarr;</a></p>
     <form id="f" class="card" novalidate>
       <label class="lbl" for="goal">Your project</label>
       <textarea id="goal" rows="2" maxlength="300" required placeholder="e.g. rebuild the rear porch on my two-flat"></textarea>
@@ -309,7 +310,7 @@
     <section class="card arch" id="archCard" hidden>
       <h2 id="archHead"></h2>
       <p id="archNote"></p>
-      <button class="btn sm" id="archBtn" type="button">Find architects who can file this</button>
+      <button class="btn sm" id="archBtn" type="button">Find architecture firms near you</button>
       <p class="hint" id="archMsg" role="status"></p>
       <p class="hint" id="archFine" hidden>These are web search results, not endorsements. Confirm any architect's Illinois license before you hire: <a href="https://online-dfpr.micropact.com/lookup/licenselookup.aspx" target="_blank" rel="noopener noreferrer">IDFPR license lookup</a>.</p>
       <ul id="archList"></ul>
@@ -471,21 +472,21 @@ function render() {
 
 const ARCH = { yes: "An architect is required", maybe: "You may need an architect", no: "You probably don't need an architect" };
 function renderArchitect(d) {
-  const lvl = d.architect_needed, show = !!(lvl && d.architect_note);
+  const lvl = d.architect_needed || "maybe", show = true;
   $("archCard").hidden = !show;
   if (!show) return;
   $("archHead").textContent = ARCH[lvl] || ARCH.maybe;
-  $("archNote").textContent = d.architect_note;
+  $("archNote").textContent = d.architect_note || "Many permits need drawings prepared and sealed by a licensed Illinois architect or structural engineer. Check your checklist steps, or search for firms near you.";
   $("archBtn").hidden = lvl === "no";
   const found = state.architects || [];
-  $("archBtn").textContent = found.length ? "Search again" : "Find architects who can file this";
+  $("archBtn").textContent = found.length ? "Search again" : "Find architecture firms near you";
   $("archList").replaceChildren(...found.map(a => el("li", {}, link(a.url, a.title || a.url), el("span", { textContent: a.snippet }))));
   $("archFine").hidden = !found.length;
 }
 
 async function findArchitects() {
   const b = $("archBtn"), msg = $("archMsg");
-  b.disabled = true; msg.textContent = "Searching for Chicago architects...";
+  b.disabled = true; msg.textContent = "Searching for firms near you...";
   try {
     const r = await fetch("/api/architects", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ goal: state.goal, address: (state.inputs || {}).address || "" }) });
     const j = await r.json().catch(() => ({}));
@@ -645,10 +646,9 @@ $("nextGo").addEventListener("click", () => {
   const t = $("t" + i); t.scrollIntoView({ block: "center", behavior: reduced() ? "auto" : "smooth" }); t.focus({ preventScroll: true });
 });
 $("cancelEdit").addEventListener("click", () => { editing = false; render(); });
-// Prefill the city's violations dataset with the typed address (the Building Records site takes no URL params).
+// Carry the typed address into the violations page.
 $("address").addEventListener("input", () => {
-  $("vioRow").hidden = !$("address").value.trim();
-  $("vioLink").href = "/violations?address=" + encodeURIComponent($("address").value.trim());
+  $("vioLink").href = "/violations" + ($("address").value.trim() ? "?address=" + encodeURIComponent($("address").value.trim()) : "");
 });
 $("addDetails").addEventListener("click", () => { $("editDetails").click(); $("address").focus(); });
 $("archBtn").addEventListener("click", findArchitects);
