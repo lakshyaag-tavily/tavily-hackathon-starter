@@ -5,8 +5,9 @@
 import json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import parse_qs, urlparse
 
-from guide import find_architects, find_contractors, research
+from guide import find_architects, find_contractors, quick_pages, research
 
 PAGE_FILE = Path(__file__).parent / "index.html"  # read per request so design edits show on refresh
 
@@ -32,7 +33,10 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self):
-        if self.path == "/":
+        if self.path.split("?")[0] == "/api/quick":
+            q = parse_qs(urlparse(self.path).query).get("goal", [""])[0][:300]
+            self._send(200, json.dumps({"pages": quick_pages(q)}).encode(), "application/json")
+        elif self.path == "/":
             self._send(200, PAGE_FILE.read_bytes(), "text/html; charset=utf-8")
         elif self.path.split("?")[0] == "/violations":
             self._send(200, with_nav((Path(__file__).parent / "violations.html").read_bytes(), b"VIO"), "text/html; charset=utf-8")

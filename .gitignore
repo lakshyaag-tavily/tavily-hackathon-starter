@@ -6,3 +6,4 @@ __pycache__/
 .tavily/
 .DS_Store
 permit_guide/.page_cache.json
+permit_guide/.answer_cache.json

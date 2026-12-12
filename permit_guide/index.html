@@ -298,6 +298,7 @@
     <div class="row"><span id="stage" tabindex="-1">Reading the City's permit pages and building your checklist</span><span class="elapsed" id="elapsed" aria-hidden="true"></span></div>
     <div class="meter" aria-hidden="true"><i></i></div>
     <p class="hint" id="waitHint">This usually takes 30 to 60 seconds. Your answer is built from live City pages.</p>
+    <div id="quick" hidden><p class="hint"><strong>Official pages we are reading for you</strong></p><ul class="have" id="quickList"></ul></div>
     <button class="btn sm" id="cancelRun" type="button" style="margin-top:8px">Cancel</button>
   </section>
   <div id="skels" hidden aria-hidden="true"><div class="skel tall"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
@@ -648,6 +649,12 @@ async function run(body) {
       announce("Taking longer than usual. Still working.");
     }
   }, 500);
+  $("quick").hidden = true;
+  fetch("/api/quick?goal=" + encodeURIComponent(body.goal)).then(r => r.json()).then(j => {
+    if (!ctrl || !(j.pages || []).length) return;
+    $("quickList").replaceChildren(...j.pages.map(p => el("li", {}, link(p.url, p.title))));
+    $("quick").hidden = false;
+  }).catch(() => {});
   $("stage").focus({ preventScroll: true });
 
   try {

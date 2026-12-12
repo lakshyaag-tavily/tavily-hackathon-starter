@@ -7,6 +7,7 @@ import argparse
 import json
 import re
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -57,7 +58,21 @@ TOPICS = [
       GUIDE + "forms.html", GUIDE + "instructions.html", GUIDE + "terms-and-conditions/pbp.html"]),
 ]
 CACHE = Path(__file__).parent / ".page_cache.json"
-PAGE_CHARS, TOTAL_CHARS, TTL = 8000, 36000, 24 * 3600
+PAGE_CHARS, TOTAL_CHARS, TTL = 6000, 24000, 24 * 3600  # fewer fed characters = faster research
+ANSWERS = Path(__file__).parent / ".answer_cache.json"
+ANSWER_TTL = 7 * 24 * 3600
+CHIPS = ["build a rear porch on my two-flat", "add a dormer to my brick bungalow", "renovate the interior of my storefront"]
+_lock = threading.Lock()
+LABELS = {"PORCH.html": "Porch, deck and balcony permit instructions", "express-permits.html": "Express Permit Program",
+          "SPR-permits.html": "Standard Plan Review", "self-cert-permits.html": "Self-Certification",
+          "permit_fee_calculator.html": "Permit fee calculator", "forms.html": "Permit forms",
+          "instructions.html": "Application instructions", "pbp.html": "Permit terms and conditions"}
+
+
+def quick_pages(goal: str) -> list[dict]:
+    """The official pages we will read for this goal. Instant (no API call), so the wait can show real content."""
+    urls = dict.fromkeys(u for pat, us in TOPICS if re.search(pat, goal, re.I) for u in us)
+    return [{"url": u, "title": LABELS.get(u.rsplit("/", 1)[-1], u)} for u in urls]
 
 PROMPT = (
     "A Chicago resident or business owner wants to do this building work: {goal}.\n"
@@ -103,12 +118,30 @@ def pages_prompt(pages: dict[str, str]) -> str:
     )
 
 
+def _answer_key(goal: str, model: str) -> str:
+    return model + "|" + re.sub(r"\s+", " ", goal.strip().lower())
+
+
 def research(goal: str, model: str) -> dict:
+    key = _answer_key(goal, model)
+    cache = json.loads(ANSWERS.read_text()) if ANSWERS.exists() else {}
+    hit = cache.get(key)
+    if hit and time.time() - hit["t"] < ANSWER_TTL:
+        return hit["res"]
+    res = _research(goal, model)
+    with _lock:  # re-read so concurrent requests don't drop each other's entries
+        cache = json.loads(ANSWERS.read_text()) if ANSWERS.exists() else {}
+        cache[key] = {"t": time.time(), "res": res}
+        ANSWERS.write_text(json.dumps(cache))
+    return res
+
+
+def _research(goal: str, model: str) -> dict:
     client = TavilyClient()
     pages = fetch_pages(goal)
     task = client.research(input=PROMPT.format(goal=goal, pages=pages_prompt(pages)), model=model, output_schema=SCHEMA)
     while (res := client.get_research(task["request_id"]))["status"] not in ("completed", "failed"):
-        time.sleep(5)
+        time.sleep(1.5)
     if res["status"] == "failed":
         raise RuntimeError(f"Research failed: {res.get('error', 'unknown error')}")
     # list the pages we fed in first, then whatever else research cited
@@ -159,9 +192,17 @@ def render(res: dict) -> str:
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
-    p.add_argument("goal")
+    p.add_argument("goal", nargs="?")
+    p.add_argument("--warm", action="store_true", help="pre-build answers for the homepage example chips")
     p.add_argument("--pro", action="store_true", help="deeper (slower) research")
     a = p.parse_args()
+    if a.warm:  # same goal text as the homepage chips, so a click is instant
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(3) as ex:
+            list(ex.map(lambda g: research(g, "mini"), CHIPS))
+        sys.exit(print("warmed", len(CHIPS), "answers"))
+    if not a.goal:
+        p.error("goal required")
     console = Console()
     with console.status("Researching Chicago requirements..."):
         res = research(a.goal, "pro" if a.pro else "mini")
