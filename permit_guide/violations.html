@@ -38,7 +38,7 @@ const $ = id => document.getElementById(id);
 function add(parent, tag, text, cls) { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; parent.append(e); return e; }
 const day = s => s ? new Date(s).toLocaleDateString("en-US", { year:"numeric", month:"short", day:"numeric" }) : "";
 
-const PAGE = 50;
+const PAGE = 20;
 let shown = 0;
 
 function card(out, v) {
@@ -89,7 +89,7 @@ async function search(address, offset = 0) {
   }
 }
 
-const initial = new URLSearchParams(location.search).get("address") || "";
+const initial = new URLSearchParams(location.search).get("address") || "3524 W Montrose Ave"; // sample address with open violations, so the page is never empty
 $("q").value = initial; search(initial);
 $("f").addEventListener("submit", e => { e.preventDefault(); history.replaceState(null, "", "?address=" + encodeURIComponent($("q").value)); search($("q").value); });
 </script>
