@@ -21,22 +21,21 @@
   a { color:var(--blue); text-underline-offset:3px; }
   [hidden] { display:none !important; }
 
-  .flagbar { height:14px; background:linear-gradient(var(--flag) 0 4px, transparent 4px 10px, var(--flag) 10px 14px); }
-  header.top { background:var(--card); border-bottom:1px solid var(--line); }
-  header.top div { max-width:760px; margin:0 auto; padding:14px 16px; display:flex; align-items:center; gap:10px; }
-  header.top svg { width:26px; height:26px; flex:none; }
-  header.top strong { font-size:18px; letter-spacing:-.01em; }
-  header.top nav { max-width:760px; margin:0 auto; padding:0 16px; display:flex; gap:4px; overflow-x:auto; }
-  header.top nav a { display:flex; align-items:center; min-height:44px; padding:0 12px; font-size:15px; font-weight:600; color:var(--muted); text-decoration:none; white-space:nowrap; border-bottom:3px solid transparent; }
-  @media (max-width:420px) { header.top nav { padding:0 8px; gap:0; } header.top nav a { padding:0 10px; font-size:14px; } }
-  header.top nav a[aria-current] { color:var(--blue); border-bottom-color:var(--blue); }
-  header.top span { color:var(--muted); font-size:14px; margin-left:auto; }
-
-  @media (max-width:480px) { header.top span { display:none; } header.top strong { font-size:17px; white-space:nowrap; } }
+  .xhead{--muted:#475770;--line:#d3dbe6;--blue:#0b5fa5;--flag:#41b6e6;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;background:#fff;z-index:99999}
+  .xhead *{box-sizing:border-box}
+  .xhead .flagbar{height:14px;background:linear-gradient(var(--flag) 0 4px,transparent 4px 10px,var(--flag) 10px 14px)}
+  .xhead header{border-bottom:1px solid var(--line)}
+  .xhead .t{max-width:760px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:10px;min-height:56px}
+  .xhead .t svg{width:26px;height:26px;flex:none}
+  .xhead .t strong{font-size:17px;line-height:1.2;letter-spacing:-.01em;color:#14213a}
+  .xhead nav{max-width:760px;margin:0 auto;padding:0 16px;display:flex;flex-wrap:wrap;gap:0 4px}
+  .xhead nav a{display:flex;align-items:center;min-height:44px;padding:0 10px;font-size:15px;font-weight:600;color:var(--muted);text-decoration:none;white-space:nowrap;border-bottom:3px solid transparent}
+  .xhead nav{flex-wrap:nowrap}.xhead nav a{gap:6px}.xhead nav a svg{width:18px;height:18px;flex:none}.xhead nav .s{display:none}@media (max-width:560px){.xhead nav{padding:0 4px;gap:0}.xhead nav a{flex:1 1 0;flex-direction:column;justify-content:center;gap:2px;padding:4px 2px;font-size:11.5px;min-height:48px;text-align:center;white-space:normal}.xhead nav .l{display:none}.xhead nav .s{display:inline}}.xhead nav a[aria-current]{color:var(--blue);border-bottom-color:var(--blue)}
+  .xhead { position:sticky; top:0; }
 
   main { max-width:760px; margin:0 auto; padding:24px 16px 96px; }
-  h1 { font-size:clamp(24px,5.5vw,32px); line-height:1.15; letter-spacing:-.02em; margin:0 0 8px; text-wrap:balance; }
-  h2 { font-size:24px; line-height:1.25; margin:32px 0 10px; letter-spacing:-.01em; }
+  h1 { font-size:clamp(28px,6vw,34px); line-height:1.15; letter-spacing:-.02em; margin:0 0 8px; text-wrap:balance; }
+  h2 { font-size:22px; line-height:1.25; margin:32px 0 10px; letter-spacing:-.01em; }
   h3 { margin:0; font-size:18px; line-height:1.3; }
   .sub { color:var(--muted); margin:0 0 20px; max-width:62ch; text-wrap:pretty; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px; }
@@ -220,7 +219,7 @@
   }
   @media print {
     body { background:#fff; }
-    .flagbar, header.top span, header.top nav, #nextbar, #intake, #process, #progress, #error, #toast, .tools, .nudge, .tbtn svg, .call, .skel { display:none !important; }
+    .xhead, header.top, #nextbar, #intake, #process, #progress, #error, #toast, .tools, .nudge, .tbtn svg, .call, .skel { display:none !important; }
     .body[hidden] { display:block !important; }
     details.docs:not([open]) ul { display:block; }
     .card { break-inside:avoid; border-color:#999; }
@@ -229,13 +228,14 @@
 </style>
 </head>
 <body>
-<div class="flagbar" aria-hidden="true"></div>
-<header class="top"><div>
+<div class="xhead"><div class="flagbar" aria-hidden="true"></div>
+<header class="top"><div class="t">
   <svg viewBox="0 0 24 24" aria-hidden="true"><polygon fill="#c8202f" points="12,1 14.75,7.24 21.53,6.5 17.5,12 21.53,17.5 14.75,16.76 12,23 9.25,16.76 2.47,17.5 6.5,12 2.47,6.5 9.25,7.24"/></svg>
   <strong>Chicago's Personal Building Permit Expeditor</strong>
 </div>
-  <nav aria-label="Main"><a href="/" id="navHome" aria-current="page">Home</a><a href="/map">Map</a><a href="/#app" id="navApp" hidden>My application</a><a id="vioLink" href="/violations">Violations</a><a href="/leads">For contractors</a></nav>
+  <nav aria-label="Main"><a href="/" id="navHome" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg><span class="l">Home</span><span class="s">Home</span></a><a href="/map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg><span class="l">Map</span><span class="s">Map</span></a><a href="/#app" id="navApp" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6v3H9zM7 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-1M8.5 14l2.5 2.5L16 11"/></svg><span class="l">My application</span><span class="s">Application</span></a><a href="/violations" id="vioLink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3L2 20h20L12 3zM12 10v5M12 18h.01"/></svg><span class="l">Violations</span><span class="s">Violations</span></a><a href="/leads"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.2-.6-.6-2.2z"/></svg><span class="l">Contractors</span><span class="s">Contractors</span></a></nav>
 </header>
+</div>
 
 <main>
   <div id="sr-live" class="sr" role="status" aria-live="polite"></div>
@@ -272,7 +272,7 @@
         <h3>I'm a contractor looking for work</h3>
         <p class="who">Trades and builders who want jobs that need permits.</p>
         <ol>
-          <li>Open <a href="/leads">For contractors</a>, pick your trade and browse buildings with open violations.</li>
+          <li>Open <a href="/leads">Contractors</a>, pick your trade and browse buildings with open violations.</li>
           <li>Look up the address on <a href="/violations">Violations</a> to read what the City cited.</li>
           <li>Check <a href="/map">Map</a> for community areas with the most permit-related complaints.</li>
           <li>Before you pitch, confirm your license with <a href="https://www.chicago.gov/city/en/depts/bacp.html" target="_blank" rel="noopener noreferrer">Business Affairs and Consumer Protection</a>.</li>
@@ -285,7 +285,7 @@
           <li>Open <a href="/map">Map</a> and switch between 311 complaints and the estimated cost of waiting for permits.</li>
           <li>Hover a community area for its breakdown by complaint type.</li>
           <li>Use <a href="/violations">Violations</a> to see the buildings behind a hotspot.</li>
-          <li>Use <a href="/leads">For contractors</a> to see open violations by building and trade, which is where work is waiting.</li>
+          <li>Use <a href="/leads">Contractors</a> to see open violations by building and trade, which is where work is waiting.</li>
         </ol>
       </section>
     </div>
