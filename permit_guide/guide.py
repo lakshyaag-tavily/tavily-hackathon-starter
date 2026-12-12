@@ -1,7 +1,7 @@
-"""Chicago permit & license guide: plain-language goal in, cited step-by-step checklist out.
+"""Chicago building permit guide: plain-language goal in, cited step-by-step checklist out.
 
-    uv run permit_guide/guide.py "open a mobile food truck in Logan Square"
-    uv run permit_guide/guide.py --pro "build a rear porch on my two-flat"
+    uv run permit_guide/guide.py "build a rear porch on my two-flat"
+    uv run permit_guide/guide.py --pro "add a dormer to my bungalow"
 """
 import argparse
 import json
@@ -29,7 +29,7 @@ SCHEMA = {
                 "type": "object",
                 "properties": {
                     "name": {"type": "string", "description": "Official permit or license name."},
-                    "agency": {"type": "string", "description": "Chicago department or agency that issues it (e.g. BACP, CDPH, Buildings)."},
+                    "agency": {"type": "string", "description": "Chicago department or agency that issues it (e.g. Buildings, Zoning, CDOT, BACP)."},
                     "why": {"type": "string", "description": "One sentence on why this applies to the goal."},
                     "documents": {"type": "array", "items": STR, "description": "Specific forms, documents, licenses or info the applicant must have ready for this step (e.g. 'Form 400', 'certificate of insurance')."},
                     "fee": {"type": "string", "description": "Fee as stated by the city, or 'not found'."},
@@ -53,18 +53,14 @@ TOPICS = [
     (r"porch|deck|build|construct|addition|renovat|remodel|roof|garage|solar|demoli|permit|window|plumb|electric|hvac",
      [DOB + "express-permits.html", DOB + "SPR-permits.html", DOB + "self-cert-permits.html", DOB + "permit_fee_calculator.html",
       GUIDE + "forms.html", GUIDE + "instructions.html", GUIDE + "terms-and-conditions/pbp.html"]),
-    (r"food|truck|restaurant|vendor|kitchen",
-     ["https://www.chicago.gov/city/en/depts/bacp/supp_info/mobile_food_vendorlicenses.html",
-      "https://www.chicago.gov/city/en/depts/cfd/provdrs/prevent/svcs/mobile-food-vehicle-certifications.html"]),
-    (r"sidewalk|patio|caf[eé]|outdoor seating", ["https://www.chicago.gov/city/en/depts/bacp/supp_info/sidewalkcafe.html"]),
 ]
 CACHE = Path(__file__).parent / ".page_cache.json"
 PAGE_CHARS, TOTAL_CHARS, TTL = 8000, 36000, 24 * 3600
 
 PROMPT = (
-    "A Chicago resident wants to: {goal}.\n"
-    "List every City of Chicago (and where relevant Cook County or State of Illinois) permit, license, "
-    "registration and inspection they need, in the order to obtain them, with fees and timelines. "
+    "A Chicago resident or business owner wants to do this building work: {goal}.\n"
+    "List every City of Chicago (and where relevant Cook County or State of Illinois) building permit, "
+    "license, registration and inspection they need, in the order to obtain them, with fees and timelines. "
     "Use only official government sources (chicago.gov, cityofchicago.org, cookcountyil.gov, illinois.gov). "
     "If something is unclear or not found, say so rather than guessing."
     "{pages}"

@@ -22,6 +22,12 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path == "/":
             self._send(200, PAGE_FILE.read_bytes(), "text/html; charset=utf-8")
+        elif self.path == "/map":  # built by map_311.py; read per request so a rebuild shows without a restart
+            f = Path(__file__).parent / "311_map.html"
+            if f.exists():
+                self._send(200, f.read_bytes(), "text/html; charset=utf-8")
+            else:
+                self._send(404, b"Run permit_guide/map_311.py first", "text/plain")
         else:
             self._send(404, b"not found", "text/plain")
 

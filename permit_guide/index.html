@@ -3,181 +3,539 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Chicago's Personal Expeditor</title>
+<title>Chicago Permit Expeditor</title>
 <style>
-  :root { --ink:#1c2330; --muted:#5d6675; --line:#d9dde4; --bg:#f6f7f9; --card:#fff; --blue:#1f5fbf; --green:#1e7a46; --amber:#8a5a00; }
+  :root {
+    --ink:#14213a; --muted:#475770; --line:#d3dbe6; --bg:#f2f5f9; --card:#fff;
+    --blue:#0b5fa5; --blue-tint:#e8f1fa; --flag:#41b6e6; --star:#c8202f;
+    --green:#1b6e41; --green-tint:#eaf6ef; --red:#a3261c; --red-tint:#fcefed;
+    --ease:cubic-bezier(.16,1,.3,1);
+  }
   * { box-sizing:border-box; }
-  body { margin:0; font:16px/1.5 system-ui,-apple-system,sans-serif; color:var(--ink); background:var(--bg); }
-  main { max-width:760px; margin:0 auto; padding:32px 20px 80px; }
-  h1 { font-size:26px; margin:0 0 4px; }
-  .sub { color:var(--muted); margin:0 0 24px; }
-  form, .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:20px; }
-  label { display:block; font-weight:600; font-size:14px; margin:14px 0 4px; }
-  label:first-child { margin-top:0; }
-  input[type=text], textarea { width:100%; font:inherit; padding:9px 11px; border:1px solid var(--line); border-radius:6px; }
-  input:focus, textarea:focus, button:focus-visible, summary:focus-visible { outline:2px solid var(--blue); outline-offset:1px; }
-  .row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
-  @media (max-width:560px) { .row { grid-template-columns:1fr; } }
-  .deep { display:flex; gap:8px; align-items:center; font-weight:400; margin-top:14px; }
-  button.go { margin-top:16px; background:var(--blue); color:#fff; border:0; border-radius:6px; padding:10px 18px; font:inherit; font-weight:600; cursor:pointer; }
-  button.go:disabled { opacity:.6; cursor:wait; }
-  .quick { margin:10px 0 0; font-size:14px; color:var(--muted); }
-  .quick button { background:none; border:0; color:var(--blue); cursor:pointer; padding:0 8px 0 0; font:inherit; text-decoration:underline; }
-  #status { margin:20px 0; color:var(--muted); }
-  #status.err { color:#a3261c; }
-  #result { margin-top:24px; display:none; }
-  .bar { height:10px; background:var(--line); border-radius:5px; overflow:hidden; margin:8px 0 4px; }
-  .bar i { display:block; height:100%; width:0; background:var(--green); transition:width .2s; }
-  .path { background:#eef4fd; border:1px solid #c5d7f3; border-radius:8px; padding:12px 14px; margin:14px 0; }
-  .step { margin-top:12px; padding:0; }
-  .step.done { background:#f3faf5; border-color:#b9dfc6; }
-  .step header { display:flex; gap:12px; padding:16px 18px; align-items:flex-start; }
-  .step input[type=checkbox] { width:20px; height:20px; margin-top:3px; flex:none; accent-color:var(--green); }
-  .step h3 { margin:0; font-size:17px; }
-  .step.done h3 { text-decoration:line-through; color:var(--muted); }
-  .meta { font-size:14px; color:var(--muted); margin-top:2px; }
-  .pill { display:inline-block; font-size:13px; background:#eef0f4; border-radius:99px; padding:1px 9px; margin:6px 6px 0 0; }
-  .pill.nf { background:#fbf1dc; color:var(--amber); }
-  .body { padding:0 18px 16px 50px; }
-  .body ul { margin:6px 0 10px; padding-left:20px; }
-  .body li { margin:2px 0; }
-  a { color:var(--blue); }
-  h2 { font-size:18px; margin:28px 0 8px; }
-  .warn li { margin:6px 0; }
-  .src { font-size:14px; }
-  .note { font-size:13px; color:var(--muted); margin-top:24px; }
-  .tools { display:flex; gap:12px; margin-top:16px; }
-  .tools button { background:#fff; border:1px solid var(--line); border-radius:6px; padding:6px 12px; font:inherit; cursor:pointer; }
+  html { -webkit-text-size-adjust:100%; }
+  body { margin:0; font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--ink); background:var(--bg); }
+  ::selection { background:var(--flag); color:var(--ink); }
+  input, textarea, select, button { font:inherit; color:inherit; }
+  input[type=checkbox] { accent-color:var(--blue); }
+  :focus-visible { outline:3px solid var(--blue); outline-offset:2px; border-radius:4px; }
+  a { color:var(--blue); text-underline-offset:3px; }
+  [hidden] { display:none !important; }
+
+  .flagbar { height:14px; background:linear-gradient(var(--flag) 0 4px, transparent 4px 10px, var(--flag) 10px 14px); }
+  header.top { background:var(--card); border-bottom:1px solid var(--line); }
+  header.top div { max-width:760px; margin:0 auto; padding:14px 16px; display:flex; align-items:center; gap:10px; }
+  header.top svg { width:26px; height:26px; flex:none; }
+  header.top strong { font-size:18px; letter-spacing:-.01em; }
+  header.top span { color:var(--muted); font-size:14px; margin-left:auto; }
+
+  @media (max-width:480px) { header.top span { display:none; } header.top strong { font-size:17px; white-space:nowrap; } }
+
+  main { max-width:760px; margin:0 auto; padding:24px 16px 96px; }
+  h1 { font-size:clamp(24px,5.5vw,32px); line-height:1.15; letter-spacing:-.02em; margin:0 0 8px; text-wrap:balance; }
+  h2 { font-size:20px; line-height:1.25; margin:32px 0 10px; letter-spacing:-.01em; }
+  h3 { margin:0; font-size:17px; line-height:1.3; }
+  .sub { color:var(--muted); margin:0 0 20px; max-width:62ch; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px; }
+
+  /* intake */
+  label.lbl { display:block; font-weight:600; font-size:15px; margin:0 0 6px; }
+  .hint { font-size:14px; color:var(--muted); margin:4px 0 0; }
+  textarea, input[type=text], select { width:100%; padding:11px 12px; border:1px solid #9aa8bc; border-radius:8px; background:#fff; min-height:48px; }
+  textarea { resize:vertical; }
+  ::placeholder { color:#5b6a80; opacity:1; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0 0; }
+  .chip { min-height:44px; padding:0 14px; border:1px solid var(--line); border-radius:99px; background:#fff; cursor:pointer; font-size:15px; }
+  .chip:hover { background:var(--blue-tint); border-color:var(--blue); }
+  details.more { margin-top:16px; border-top:1px solid var(--line); padding-top:4px; }
+  details.more > summary { min-height:44px; display:flex; align-items:center; cursor:pointer; font-weight:600; color:var(--blue); }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  @media (max-width:560px) { .grid2 { grid-template-columns:1fr; } }
+  .field { margin-top:12px; }
+  .deep { display:flex; align-items:center; gap:10px; min-height:44px; margin-top:10px; font-weight:400; }
+  .deep input { width:22px; height:22px; flex:none; }
+  .btn { min-height:48px; padding:0 20px; border-radius:8px; border:1px solid var(--line); background:#fff; cursor:pointer; font-weight:600; display:inline-flex; align-items:center; justify-content:center; gap:8px; text-decoration:none; color:var(--ink); }
+  .btn.primary { background:var(--blue); border-color:var(--blue); color:#fff; }
+  .btn.primary:hover { background:#094e88; }
+  .btn.sm { min-height:44px; padding:0 14px; font-weight:500; }
+  .btn.danger { color:var(--red); }
+  .btn svg { width:18px; height:18px; }
+  .submit { margin-top:18px; width:100%; }
+  @media (min-width:561px) { .submit { width:auto; } }
+  .replace { margin:12px 0 0; padding:10px 12px; background:var(--blue-tint); border-radius:8px; font-size:14px; }
+
+  .how { margin:24px 0 0; padding:0; list-style:none; counter-reset:n; display:grid; gap:10px; }
+  .how li { counter-increment:n; display:grid; grid-template-columns:28px 1fr; gap:10px; align-items:start; }
+  .how li::before { content:counter(n); width:28px; height:28px; border-radius:50%; background:var(--blue-tint); color:var(--blue); font-weight:700; display:grid; place-items:center; font-size:14px; }
+  .trust { margin:16px 0 0; color:var(--muted); font-size:15px; }
+
+  /* progress */
+  #progress { margin-top:4px; }
+  #progress .row { display:flex; align-items:center; gap:12px; flex-wrap:wrap; justify-content:space-between; }
+  #stage { font-weight:600; }
+  .elapsed { color:var(--muted); font-size:14px; }
+  .meter { height:8px; background:var(--line); border-radius:4px; overflow:hidden; margin:14px 0 6px; }
+  .meter i { display:block; height:100%; width:6%; background:var(--blue); border-radius:4px; transition:width 1.2s var(--ease); }
+  .skel { margin-top:12px; height:64px; border-radius:12px; background:linear-gradient(90deg,#e6ebf2 25%,#f2f5f9 50%,#e6ebf2 75%); background-size:200% 100%; animation:sh 1.4s linear infinite; }
+  @keyframes sh { to { background-position:-200% 0; } }
+
+  /* error */
+  #error { border-color:#e3b3ae; background:var(--red-tint); }
+  #error h2 { margin:0 0 6px; font-size:18px; display:flex; gap:8px; align-items:center; color:var(--red); }
+  #error svg { width:22px; height:22px; flex:none; }
+  #error .acts { display:flex; flex-wrap:wrap; gap:10px; margin-top:12px; }
+  #error summary { cursor:pointer; min-height:44px; display:flex; align-items:center; font-size:14px; color:var(--muted); }
+  #error pre { white-space:pre-wrap; font-size:13px; margin:0; color:var(--muted); }
+
+  /* result */
+  #result { animation:rise .35s var(--ease) both; }
+  @keyframes rise { from { opacity:0; transform:translateY(8px); } }
+  #planTitle { margin:4px 0 12px; font-size:22px; overflow-wrap:anywhere; }
+  .progressline { display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; font-size:15px; }
+  .saved { color:var(--muted); font-size:14px; }
+  .bar { height:10px; background:var(--line); border-radius:5px; overflow:hidden; margin:8px 0; }
+  .bar i { display:block; height:100%; width:0; background:var(--green); transition:width .3s var(--ease); }
+  .tools { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+  .done-msg { margin:12px 0 0; padding:12px 14px; border-radius:8px; background:var(--green-tint); color:var(--green); font-weight:600; }
+
+  .track { margin-top:12px; background:var(--blue-tint); border-color:#b9d3ee; }
+  .track h2 { margin:0 0 6px; font-size:14px; font-weight:600; color:var(--muted); }
+  .track .big { font-size:20px; line-height:1.3; font-weight:700; margin:0; }
+  .track p { margin:8px 0 0; }
+  .track .call { margin-top:14px; display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+  .nudge { margin-top:12px; font-size:15px; }
+  .nudge button { background:none; border:0; padding:0; color:var(--blue); text-decoration:underline; cursor:pointer; min-height:44px; }
+  .note { color:var(--muted); font-size:15px; margin:12px 0 0; }
+
+  details.docs { margin-top:12px; padding:0; }
+  details.docs > summary { min-height:56px; padding:0 18px; display:flex; align-items:center; cursor:pointer; font-weight:600; }
+  details.docs ul { list-style:none; margin:0; padding:0 18px 12px; }
+
+  .doc { display:flex; gap:10px; align-items:flex-start; min-height:44px; padding:8px 0; cursor:pointer; }
+  .doc input { width:22px; height:22px; flex:none; margin-top:1px; }
+  .doc.ok span { color:var(--muted); text-decoration:line-through; }
+
+  .steps { display:grid; gap:10px; }
+  .step { padding:0; }
+  .step .head { display:grid; grid-template-columns:48px 1fr; align-items:start; }
+  .chk { width:48px; min-height:56px; display:grid; place-items:center; cursor:pointer; }
+  .chk input { width:24px; height:24px; }
+  .step h3 { min-width:0; }
+  .tbtn { width:100%; min-height:56px; padding:10px 14px 10px 0; background:none; border:0; text-align:left; cursor:pointer; display:grid; grid-template-columns:1fr 24px; gap:8px; align-items:start; }
+  .tbtn .t { font-weight:650; overflow-wrap:anywhere; }
+  .tbtn .m { display:block; font-weight:400; font-size:14px; color:var(--muted); margin-top:2px; }
+  .tbtn svg { width:20px; height:20px; margin-top:2px; transition:transform .2s var(--ease); color:var(--muted); }
+  .tbtn[aria-expanded=true] svg { transform:rotate(180deg); }
+  .badge { display:inline-block; font-size:13px; font-weight:700; background:var(--blue); color:#fff; border-radius:99px; padding:1px 10px; margin-right:8px; vertical-align:1px; }
+  .step.next { border:2px solid var(--blue); }
+  .step.is-done { background:var(--green-tint); border-color:#b9dfc6; }
+  .step.is-done .t { color:var(--green); }
+  .step.is-done .t::before { content:"Done: "; font-weight:700; }
+  .body { padding:0 18px 16px 48px; }
+  .body p { margin:0 0 10px; }
+  .facts { display:grid; grid-template-columns:auto 1fr; gap:4px 12px; margin:0 0 10px; font-size:15px; }
+  .facts dt { color:var(--muted); }
+  .facts dd { margin:0; overflow-wrap:anywhere; }
+  .body h4 { margin:10px 0 2px; font-size:15px; }
+  .gloss { margin:10px 0 0; font-size:14px; color:var(--muted); background:var(--bg); border-radius:8px; padding:8px 12px; }
+  .gloss dt { font-weight:600; color:var(--ink); }
+  .gloss dd { margin:0 0 6px; }
+  .official { display:inline-flex; align-items:center; min-height:44px; font-weight:600; }
+
+  ul.plain { margin:0; padding-left:20px; }
+  ul.plain li { margin:6px 0; }
+  ul.src { list-style:none; padding:0; margin:0; }
+  ul.src a { display:block; padding:10px 0; min-height:44px; overflow-wrap:anywhere; }
+  .fine { font-size:14px; color:var(--muted); margin-top:28px; }
+
+  #toast { position:fixed; left:50%; bottom:16px; transform:translateX(-50%); width:calc(100% - 32px); max-width:480px; background:var(--ink); color:#fff; border-radius:10px; padding:6px 8px 6px 16px; display:flex; align-items:center; justify-content:space-between; gap:12px; z-index:10; }
+  #toast button { background:none; border:0; color:#9fd6f5; font-weight:700; min-height:44px; padding:0 12px; cursor:pointer; }
+  .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation:none !important; transition:none !important; }
+  }
+  @media print {
+    body { background:#fff; }
+    .flagbar, header.top span, #intake, #progress, #error, #toast, .tools, .nudge, .tbtn svg, .call, .skel { display:none !important; }
+    .body[hidden] { display:block !important; }
+    details.docs:not([open]) ul { display:block; }
+    .card { break-inside:avoid; border-color:#999; }
+    a[href^="http"]::after { content:" (" attr(href) ")"; font-size:12px; word-break:break-all; }
+  }
 </style>
 </head>
 <body>
+<div class="flagbar" aria-hidden="true"></div>
+<header class="top"><div>
+  <svg viewBox="0 0 24 24" aria-hidden="true"><polygon fill="#c8202f" points="12,1 14.75,7.24 21.53,6.5 17.5,12 21.53,17.5 14.75,16.76 12,23 9.25,16.76 2.47,17.5 6.5,12 2.47,6.5 9.25,7.24"/></svg>
+  <strong>Chicago Permit Expeditor</strong><span>Building permits</span>
+</div></header>
+
 <main>
-  <h1>Chicago's Personal Expeditor</h1>
-  <p class="sub">Tell us what you want to do. Get an ordered checklist of permits, forms and fees from official City sources, and check items off as you go.</p>
+  <div id="sr-live" class="sr" role="status" aria-live="polite"></div>
 
-  <form id="f">
-    <label for="goal">What do you want to do?</label>
-    <input type="text" id="goal" required maxlength="300" placeholder="e.g. build a rear porch on my two-flat">
-    <div class="row">
-      <div><label for="address">Address or neighborhood (optional)</label><input type="text" id="address" placeholder="e.g. 2100 N Milwaukee Ave"></div>
-      <div><label for="role">You are the... (optional)</label><input type="text" id="role" placeholder="owner, tenant, contractor, architect"></div>
+  <section id="intake" aria-labelledby="h1">
+    <h1 id="h1">What are you building?</h1>
+    <p class="sub">Describe your project. You get an ordered checklist of the City of Chicago building permits, forms and fees it needs, each linked to an official page.</p>
+    <form id="f" class="card" novalidate>
+      <label class="lbl" for="goal">Your project</label>
+      <textarea id="goal" rows="2" maxlength="300" required placeholder="e.g. rebuild the rear porch on my two-flat"></textarea>
+      <div class="chips" role="group" aria-label="Example projects">
+        <button type="button" class="chip" data-g="build a rear porch on my two-flat">Rear porch</button>
+        <button type="button" class="chip" data-g="add a dormer to my brick bungalow">Dormer</button>
+        <button type="button" class="chip" data-g="renovate the interior of my storefront">Storefront renovation</button>
+      </div>
+      <details class="more" id="more">
+        <summary>Add details for a better answer</summary>
+        <div class="grid2">
+          <div class="field"><label class="lbl" for="address">Address or neighborhood</label>
+            <input type="text" id="address" autocomplete="street-address" placeholder="e.g. 2100 N Milwaukee Ave">
+            <p class="hint">Optional. Zoning and landmark rules depend on the location.</p></div>
+          <div class="field"><label class="lbl" for="role">I am the...</label>
+            <select id="role"><option value="">Not sure</option><option>Property owner</option><option>Tenant</option><option>Contractor</option><option>Architect or engineer</option></select>
+            <p class="hint">Optional. The application track depends on who files.</p></div>
+        </div>
+        <div class="field"><label class="lbl" for="details">Size or details</label>
+          <input type="text" id="details" placeholder="e.g. 2 stories, 12 units, 4,000 sq ft, replacing existing">
+          <p class="hint">Optional. Height, number of units and square footage decide the track.</p></div>
+        <label class="deep"><input type="checkbox" id="deep"> <span>Deeper research. Slower and more thorough; best for larger projects.</span></label>
+      </details>
+      <p class="replace" id="replaceNote" hidden></p>
+      <button class="btn primary submit" id="go" type="submit">Build my checklist</button>
+      <button class="btn sm" id="cancelEdit" type="button" hidden style="margin-top:10px">Back to my checklist</button>
+    </form>
+    <div id="empty">
+      <ol class="how">
+        <li><span>Tell us the project, and optionally the address and size.</span></li>
+        <li><span>We read the City's official permit pages for it.</span></li>
+        <li><span>You get an ordered checklist with fees, forms and links to tick off.</span></li>
+      </ol>
+      <p class="trust">Covers Chicago building permits: repairs, porches and decks, additions, renovations and new construction. If the City doesn't publish a fee or timeline, we say so instead of guessing.</p>
     </div>
-    <label for="details">Size or details (optional)</label>
-    <input type="text" id="details" placeholder="e.g. 2 stories, 12 units, 4,000 sq ft, replacing existing">
-    <label class="deep"><input type="checkbox" id="deep"> Deeper research (slower, more thorough)</label>
-    <button class="go" id="go" type="submit">Build my checklist</button>
-    <p class="quick">Try:
-      <button type="button" data-g="build a rear porch on my two-flat">porch permit</button>
-      <button type="button" data-g="open a mobile food truck">food truck</button>
-      <button type="button" data-g="open a sidewalk cafe patio at my restaurant">sidewalk cafe</button>
-    </p>
-  </form>
+  </section>
 
-  <div id="status" role="status" aria-live="polite"></div>
+  <section id="progress" class="card" hidden aria-live="off">
+    <div class="row"><span id="stage" tabindex="-1"></span><span class="elapsed" id="elapsed" aria-hidden="true"></span></div>
+    <div class="meter" aria-hidden="true"><i id="meterFill"></i></div>
+    <p class="hint">This usually takes 30 to 60 seconds. Your answer is built from live City pages.</p>
+    <button class="btn sm" id="cancelRun" type="button" style="margin-top:8px">Cancel</button>
+  </section>
+  <div id="skels" hidden aria-hidden="true"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
 
-  <section id="result">
+  <section id="error" class="card" hidden role="alert">
+    <h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 7v6M12 17h.01"/></svg> We couldn't build your checklist</h2>
+    <p id="errMsg"></p>
+    <div class="acts"><button class="btn primary" id="retry" type="button">Try again</button><a class="btn" href="tel:311">Call 311</a></div>
+    <details><summary>Technical details</summary><pre id="errRaw"></pre></details>
+  </section>
+
+  <section id="result" hidden>
+    <h2 id="planTitle" tabindex="-1"></h2>
     <div class="card">
-      <strong id="title"></strong>
-      <div class="bar"><i id="fill"></i></div>
-      <div class="meta" id="count"></div>
-      <p id="summary"></p>
-      <div class="path" id="pathway" hidden></div>
+      <div class="progressline"><strong id="count"></strong><span class="saved">Saved on this device</span></div>
+      <div class="bar" role="progressbar" aria-labelledby="count" aria-valuemin="0" aria-valuemax="100" id="pbar"><i id="fill"></i></div>
+      <p id="summary" style="margin:8px 0 0"></p>
+      <div id="doneMsg" class="done-msg" hidden>All steps are done. Keep your permit paperwork handy for inspections.</div>
+      <div class="tools">
+        <button class="btn sm" id="newPlan" type="button">New checklist</button>
+        <button class="btn sm" id="copy" type="button">Copy checklist</button>
+        <button class="btn sm" id="print" type="button">Print</button>
+        <button class="btn sm danger" id="clear" type="button">Clear checklist</button>
+      </div>
     </div>
-    <div id="steps"></div>
-    <h2>Watch out for</h2><ul class="warn" id="warn"></ul>
+
+    <div class="card track" id="trackCard" hidden>
+      <h2>Your application track</h2>
+      <p class="big" id="trackHead"></p>
+      <p id="trackRest" hidden></p>
+      <div class="call"><a class="btn primary" href="tel:311"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg>Not sure? Call 311</a></div>
+    </div>
+    <p class="nudge" id="nudge" hidden>This answer didn't use an address or building size, which can change the track. <button type="button" id="addDetails">Add details and rebuild</button></p>
+
+    <details class="card docs" id="docsCard" hidden><summary id="docsSum"></summary><ul id="docsList"></ul></details>
+
+    <h2>Steps</h2>
+    <p class="note" id="unpub" hidden></p>
+    <div class="steps" id="steps"></div>
+
+    <div id="warnWrap"><h2>Watch out for</h2><ul class="plain" id="warn"></ul></div>
     <h2>Questions?</h2><p id="call"></p>
     <h2>Sources</h2><ul class="src" id="src"></ul>
-    <div class="tools"><button type="button" id="print">Print</button><button type="button" id="clear">Start over</button></div>
-    <p class="note">Built from live research of official government pages. Fees, rules and timelines change, and gaps are marked "not found". Confirm with the City (dial 311, or the Department of Buildings or BACP) before you apply or pay.</p>
+    <p class="fine">Built from live research of official government pages. Fees, rules and timelines change. Confirm with the City (dial 311, or the Department of Buildings) before you apply or pay.</p>
   </section>
 </main>
 
+<div id="toast" hidden><span id="toastMsg"></span><button type="button" id="toastBtn"></button></div>
+
 <script>
 const $ = id => document.getElementById(id);
-const KEY = "permit-guide-v1";
-let state = null; // {goal, data, sources, done:{}}
+const KEY = "permit-guide-v1", PREV = "permit-guide-prev";
+let state = null, editing = false, ctrl = null, lastBody = null, toastTimer = null;
+
+const SVG = {
+  chev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>',
+};
+const GLOSS = [
+  [/plat of survey/i, "Plat of survey", "A drawing of your lot's boundaries and buildings, made by a licensed Illinois land surveyor."],
+  [/form 400\b/i, "Form 400", "The City's Building Permit Application form."],
+  [/form 401gc/i, "Form 401GC", "The form you file when you act as your own general contractor."],
+  [/form 402/i, "Form 402", "The Excavation Certification form."],
+  [/form 408[cr]?/i, "Forms 408C and 408R", "Energy code compliance statements, for commercial (C) and residential (R) work."],
+  [/e-?acceptance/i, "Contractor e-acceptance", "Each licensed contractor named on your application confirms online that they are doing the work."],
+  [/worktype/i, "Worktype", "The project category you pick in the City's online permit system, such as porch repair."],
+  [/express permit/i, "Express Permit Program", "The City's online system for repairs and some small improvements."],
+  [/standard plan review/i, "Standard Plan Review", "The track for small to mid-size new construction and renovation, reviewed by an assigned City project manager."],
+  [/self-?cert/i, "Self-Certification", "A track where a registered professional certifies that the drawings meet the building code."],
+  [/expediter/i, "Expediter", "A person licensed by the City's business affairs department who files permit paperwork for you."],
+  [/zoning/i, "Zoning approval", "The City's check that your use and size are allowed on your lot."],
+];
 
 const safeUrl = u => /^https?:\/\//i.test(u || "") ? u : null;
+const norm = s => String(s).toLowerCase().replace(/\s+/g, " ").trim().replace(/[.;,]+$/, "");
+const unknown = v => !v || /^\s*(not found|no fee stated|n\/a|none)\b/i.test(v);
+
 function el(tag, props = {}, ...kids) {
   const n = Object.assign(document.createElement(tag), props);
-  kids.flat().forEach(k => n.append(k));
+  kids.flat().forEach(k => k != null && n.append(k));
   return n;
 }
-function link(url, text) {
+function svg(html) { const t = document.createElement("template"); t.innerHTML = html; return t.content.firstChild; }
+function link(url, text, cls) {
   const u = safeUrl(url);
-  return u ? el("a", { href: u, target: "_blank", rel: "noopener noreferrer", textContent: text }) : document.createTextNode("");
+  return u ? el("a", { href: u, target: "_blank", rel: "noopener noreferrer", textContent: text, className: cls || "" }) : null;
 }
-const nf = v => !v || /not found/i.test(v);
+function linkPhones(text) {
+  const out = []; let last = 0;
+  for (const m of text.matchAll(/(\(?\d{3}\)?[\s.-]?\d{3}[\s.-]\d{4})|\b311\b/g)) {
+    out.push(text.slice(last, m.index));
+    out.push(el("a", { href: "tel:" + m[0].replace(/[^\d]/g, ""), textContent: m[0] }));
+    last = m.index + m[0].length;
+  }
+  out.push(text.slice(last));
+  return out;
+}
+function announce(msg) { const r = $("sr-live"); r.textContent = ""; setTimeout(() => r.textContent = msg, 50); }
+const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function save() { localStorage.setItem(KEY, JSON.stringify(state)); }
 
+function toast(msg, action, fn) {
+  clearTimeout(toastTimer);
+  $("toastMsg").textContent = msg;
+  const b = $("toastBtn");
+  b.hidden = !action; b.textContent = action || "";
+  b.onclick = () => { $("toast").hidden = true; fn && fn(); };
+  $("toast").hidden = false;
+  toastTimer = setTimeout(() => $("toast").hidden = true, 10000);
+}
+
+/* ---------- derived data ---------- */
+function plan() {
+  const d = state.data, steps = d.steps || [];
+  const done = i => !!state.done["s" + i];
+  const next = steps.findIndex((_, i) => !done(i));
+  const docs = [], seen = new Set();
+  steps.forEach(s => (s.documents || []).forEach(x => { const k = norm(x); if (k && !seen.has(k)) { seen.add(k); docs.push({ k, text: x }); } }));
+  return { d, steps, done, next, docs };
+}
+const isOpen = (i, p) => ("s" + i) in state.open ? state.open["s" + i] : i === p.next;
+
+/* ---------- render ---------- */
 function render() {
-  const d = state.data;
-  $("result").style.display = "block";
-  $("title").textContent = state.goal;
-  $("summary").textContent = d.summary || "";
-  const pw = $("pathway");
-  pw.hidden = !d.pathway;
-  pw.replaceChildren(el("strong", { textContent: "Your application track: " }), d.pathway || "");
+  const has = !!state;
+  $("intake").hidden = has && !editing;
+  $("result").hidden = !has;
+  $("empty").hidden = has;
+  $("cancelEdit").hidden = !(has && editing);
+  $("h1").textContent = has ? "Build a new checklist" : "What are you building?";
+  if (!has) { $("replaceNote").hidden = true; return; }
+
+  const p = plan(), n = p.steps.length, k = p.steps.filter((_, i) => p.done(i)).length;
+  const ticks = k + Object.values(state.docs).filter(Boolean).length;
+  const rn = $("replaceNote");
+  rn.hidden = !(editing && ticks);
+  rn.textContent = `Building a new checklist replaces your current one (${k} of ${n} steps done). You can undo for a few seconds afterward.`;
+
+  $("planTitle").textContent = "Checklist: " + state.goal;
+  $("count").textContent = `${k} of ${n} steps done`;
+  $("fill").style.width = n ? (100 * k / n) + "%" : "0";
+  $("pbar").setAttribute("aria-valuenow", n ? Math.round(100 * k / n) : 0);
+  $("summary").textContent = p.d.summary || "";
+  $("doneMsg").hidden = !(n && k === n);
+
+  // F2: track as headline card
+  const pw = p.d.pathway || "";
+  $("trackCard").hidden = !pw;
+  const m = pw.match(/^(.{12,170}?)(?:[:.]\s+|\s[—–-]\s)([\s\S]+)$/);
+  $("trackHead").textContent = m ? m[1] : pw;
+  $("trackRest").hidden = !m;
+  $("trackRest").textContent = m ? m[2][0].toUpperCase() + m[2].slice(1) : "";
+  $("nudge").hidden = !!((state.inputs.address || state.inputs.details || "").trim());
+
+  // F6: roll-up of documents
+  const dr = p.docs.filter(x => state.docs[x.k]).length;
+  $("docsCard").hidden = !p.docs.length;
+  $("docsSum").textContent = `Documents to gather (${dr} of ${p.docs.length} ready)`;
+  $("docsList").replaceChildren(...p.docs.map((x, j) => docRow(x, "dr" + j)));
+
+  // F8: say "not published" once
+  const nfCount = p.steps.filter(s => unknown(s.fee) && unknown(s.timeline)).length;
+  const un = $("unpub");
+  un.hidden = !nfCount;
+  un.textContent = nfCount ? `The City doesn't publish a fee or timeline for ${nfCount} of ${n} steps, so none is shown for them. Use the City's permit fee calculator or call 311.` : "";
 
   const steps = $("steps");
-  steps.replaceChildren();
-  (d.steps || []).forEach((s, i) => {
-    const id = "s" + i;
-    const cb = el("input", { type: "checkbox", id, checked: !!state.done[id] });
-    cb.addEventListener("change", () => { state.done[id] = cb.checked; save(); render(); });
-    const card = el("div", { className: "card step" + (state.done[id] ? " done" : "") },
-      el("header", {}, cb, el("div", {},
-        el("h3", {}, el("label", { htmlFor: id, textContent: `${i + 1}. ${s.name}` })),
-        el("div", { className: "meta", textContent: s.agency || "" }),
-        el("span", { className: "pill" + (nf(s.fee) ? " nf" : ""), textContent: "Fee: " + (s.fee || "not found") }),
-        el("span", { className: "pill" + (nf(s.timeline) ? " nf" : ""), textContent: "Time: " + (s.timeline || "not found") }))),
-      el("div", { className: "body" },
-        el("p", { textContent: s.why || "" }),
-        (s.documents && s.documents.length)
-          ? [el("strong", { textContent: "Have ready:" }), el("ul", {}, s.documents.map(x => el("li", { textContent: x })))] : [],
-        link(s.apply_url, "Official page →")));
-    steps.append(card);
-  });
+  steps.replaceChildren(...p.steps.map((s, i) => stepCard(s, i, p)));
 
-  const n = (d.steps || []).length, k = Object.values(state.done).filter(Boolean).length;
-  $("fill").style.width = n ? (100 * k / n) + "%" : "0";
-  $("count").textContent = `${k} of ${n} steps done`;
-  $("warn").replaceChildren(...(d.watch_out_for || []).map(w => el("li", { textContent: w })));
-  $("call").textContent = d.who_to_call || "";
+  $("warn").replaceChildren(...(p.d.watch_out_for || []).map(w => el("li", { textContent: w })));
+  $("warnWrap").hidden = !(p.d.watch_out_for || []).length;
+  $("call").replaceChildren(...linkPhones(p.d.who_to_call || "Dial 311."));
   $("src").replaceChildren(...(state.sources || []).map(s => el("li", {}, link(s.url, s.title || s.url))));
 }
 
-async function run(body) {
-  $("go").disabled = true;
-  $("status").className = "";
-  const t0 = Date.now();
-  const tick = setInterval(() => $("status").textContent =
-    `Researching official City sources... ${Math.round((Date.now() - t0) / 1000)}s (usually 30–60s)`, 500);
-  try {
-    const r = await fetch("/api/guide", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-    const j = await r.json();
-    if (!r.ok) throw new Error(j.error || r.statusText);
-    const data = typeof j.data === "string" ? JSON.parse(j.data) : j.data;
-    state = { goal: body.goal, data, sources: j.sources, done: {} };
-    save(); render();
-    $("status").textContent = "";
-    $("result").scrollIntoView({ behavior: "smooth" });
-  } catch (e) {
-    $("status").className = "err";
-    $("status").textContent = "Something went wrong: " + e.message + ". Try again.";
-  } finally { clearInterval(tick); $("go").disabled = false; }
+function docRow(x, id) {
+  const ok = !!state.docs[x.k];
+  const cb = el("input", { type: "checkbox", id, checked: ok });
+  cb.addEventListener("change", () => { state.docs[x.k] = cb.checked; save(); rerender(id); });
+  return el("li", {}, el("label", { className: "doc" + (ok ? " ok" : "") }, cb, el("span", { textContent: x.text })));
 }
 
-$("f").addEventListener("submit", e => {
-  e.preventDefault();
-  run({ goal: $("goal").value, address: $("address").value, role: $("role").value, details: $("details").value, deep: $("deep").checked });
-});
-document.querySelectorAll(".quick button").forEach(b => b.addEventListener("click", () => { $("goal").value = b.dataset.g; $("goal").focus(); }));
-$("print").addEventListener("click", () => window.print());
-$("clear").addEventListener("click", () => { localStorage.removeItem(KEY); state = null; $("result").style.display = "none"; window.scrollTo(0, 0); });
+function stepCard(s, i, p) {
+  const id = "s" + i, open = isOpen(i, p), done = p.done(i), isNext = i === p.next;
+  const cb = el("input", { type: "checkbox", id, checked: done });
+  cb.setAttribute("aria-label", `Mark done: ${s.name}`);
+  cb.addEventListener("change", () => { state.done[id] = cb.checked; save(); rerender(id); });
 
-try { state = JSON.parse(localStorage.getItem(KEY)); if (state && state.data) render(); else state = null; } catch { state = null; }
+  const feeShort = !unknown(s.fee) && s.fee.length <= 40 ? ` · ${s.fee}` : "";
+  const btn = el("button", { type: "button", className: "tbtn", id: "t" + i },
+    el("span", {},
+      el("span", { className: "t" }, isNext ? el("span", { className: "badge", textContent: "Next" }) : null, `${i + 1}. ${s.name}`),
+      el("span", { className: "m", textContent: (s.agency || "") + feeShort })),
+    svg(SVG.chev));
+  btn.setAttribute("aria-expanded", open);
+  btn.setAttribute("aria-controls", "b" + i);
+  btn.addEventListener("click", () => { state.open[id] = !isOpen(i, p); save(); rerender("t" + i); });
+
+  const facts = [];
+  if (!unknown(s.fee)) facts.push(el("dt", { textContent: "Fee" }), el("dd", { textContent: s.fee }));
+  if (!unknown(s.timeline)) facts.push(el("dt", { textContent: "Time" }), el("dd", { textContent: s.timeline }));
+
+  const hay = [s.name, s.why, ...(s.documents || [])].join(" ");
+  const gl = GLOSS.filter(g => g[0].test(hay));
+  const docs = (s.documents || []).map((x, j) => docRow({ k: norm(x), text: x }, `sd${i}-${j}`));
+
+  const body = el("div", { className: "body", id: "b" + i, hidden: !open },
+    el("p", { textContent: s.why || "" }),
+    facts.length ? el("dl", { className: "facts" }, facts) : null,
+    docs.length ? [el("h4", { textContent: "Have ready" }), el("ul", { style: "list-style:none;margin:0;padding:0" }, docs)] : null,
+    gl.length ? el("dl", { className: "gloss" }, gl.flatMap(g => [el("dt", { textContent: g[1] }), el("dd", { textContent: g[2] })])) : null,
+    link(s.apply_url, "Official page →", "official"));
+
+  return el("article", { className: "card step" + (isNext ? " next" : "") + (done ? " is-done" : "") },
+    el("div", { className: "head" }, el("label", { className: "chk" }, cb), el("h3", {}, btn)), body);
+}
+
+function rerender(focusId) {
+  render();
+  if (focusId) { const e = $(focusId); if (e) e.focus({ preventScroll: true }); }
+}
+
+/* ---------- run ---------- */
+// shortcut: stage labels advance on a timer, not on real server progress; upgrade by streaming events from the server
+const STAGES = [[0, "Reading official Department of Buildings pages", 18], [10, "Matching your project to an application track", 55], [30, "Building your steps and checking fees", 90]];
+
+function showError(msg, raw) {
+  $("errMsg").textContent = msg;
+  $("errRaw").textContent = raw || "";
+  $("error").hidden = false;
+  $("error").scrollIntoView({ block: "nearest" });
+}
+
+async function run(body) {
+  lastBody = body;
+  const prev = state;
+  ctrl = new AbortController();
+  let timedOut = false;
+  const killer = setTimeout(() => { timedOut = true; ctrl.abort(); }, 240000);
+
+  $("error").hidden = true;
+  $("intake").hidden = true; $("result").hidden = true;
+  $("progress").hidden = false; $("skels").hidden = false;
+  const t0 = Date.now();
+  let stageIdx = -1;
+  const tick = setInterval(() => {
+    const s = (Date.now() - t0) / 1000;
+    const idx = STAGES.reduce((a, st, j) => s >= st[0] ? j : a, 0);
+    if (idx !== stageIdx) {
+      stageIdx = idx;
+      $("stage").textContent = `Step ${idx + 1} of ${STAGES.length}: ${STAGES[idx][1]}`;
+      $("meterFill").style.width = STAGES[idx][2] + "%";
+      announce(`Step ${idx + 1} of ${STAGES.length}: ${STAGES[idx][1]}`);
+    }
+    $("elapsed").textContent = Math.round(s) + "s";
+  }, 500);
+  $("stage").focus({ preventScroll: true });
+
+  try {
+    const r = await fetch("/api/guide", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: ctrl.signal });
+    const j = await r.json().catch(() => ({ error: "The server sent an unreadable response." }));
+    if (!r.ok) throw new Error(j.error || r.statusText);
+    const data = typeof j.data === "string" ? JSON.parse(j.data) : j.data;
+    if (!data || !Array.isArray(data.steps)) throw new Error("The answer was missing its steps.");
+    if (prev) localStorage.setItem(PREV, JSON.stringify(prev));
+    state = { goal: body.goal, data, sources: j.sources || [], done: {}, docs: {}, open: {}, inputs: { address: body.address, role: body.role, details: body.details } };
+    editing = false;
+    save();
+    $("progress").hidden = true; $("skels").hidden = true;
+    render();
+    announce(`Checklist ready: ${data.steps.length} steps.`);
+    $("planTitle").focus({ preventScroll: true });
+    window.scrollTo({ top: 0, behavior: reduced() ? "auto" : "smooth" });
+    if (prev) toast("New checklist ready.", "Restore previous", () => { state = JSON.parse(localStorage.getItem(PREV)); save(); render(); });
+  } catch (e) {
+    $("progress").hidden = true; $("skels").hidden = true;
+    editing = true; render();
+    if (e.name === "AbortError" && !timedOut) { announce("Cancelled."); }
+    else if (timedOut) showError("This is taking longer than expected. Your project may be large, so try again, or call 311 for help.", "Timed out after 240 seconds.");
+    else showError("Something went wrong while reading the City's pages. Your details are still filled in, so you can try again.", e.message);
+  } finally { clearInterval(tick); clearTimeout(killer); ctrl = null; }
+}
+
+function submitForm() {
+  const goal = $("goal").value.trim();
+  if (!goal) { $("goal").focus(); announce("Describe your project first."); return; }
+  run({ goal, address: $("address").value.trim(), role: $("role").value, details: $("details").value.trim(), deep: $("deep").checked });
+}
+
+/* ---------- events ---------- */
+$("f").addEventListener("submit", e => { e.preventDefault(); submitForm(); });
+$("goal").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); submitForm(); } });
+document.querySelectorAll(".chip").forEach(b => b.addEventListener("click", () => { $("goal").value = b.dataset.g; $("goal").focus(); }));
+$("cancelRun").addEventListener("click", () => ctrl && ctrl.abort());
+$("retry").addEventListener("click", () => lastBody && run(lastBody));
+$("newPlan").addEventListener("click", () => { editing = true; render(); $("goal").focus(); });
+$("cancelEdit").addEventListener("click", () => { editing = false; render(); });
+$("addDetails").addEventListener("click", () => {
+  editing = true; render();
+  $("goal").value = state.goal; $("more").open = true; $("address").focus();
+});
+$("print").addEventListener("click", () => window.print());
+$("clear").addEventListener("click", () => {
+  const old = state; state = null; editing = false;
+  localStorage.removeItem(KEY); render(); window.scrollTo(0, 0);
+  toast("Checklist cleared.", "Undo", () => { state = old; save(); render(); });
+});
+$("copy").addEventListener("click", async () => {
+  const p = plan();
+  const t = [`Checklist: ${state.goal}`, "", ...p.steps.map((s, i) => `${p.done(i) ? "[x]" : "[ ]"} ${i + 1}. ${s.name} (${s.agency || ""})${s.apply_url ? "\n    " + s.apply_url : ""}`), "", "Call 311 with questions."].join("\n");
+  try { await navigator.clipboard.writeText(t); toast("Checklist copied."); } catch { toast("Couldn't copy. Use Print instead."); }
+});
+
+try {
+  const s = JSON.parse(localStorage.getItem(KEY));
+  if (s && s.data && Array.isArray(s.data.steps)) { state = Object.assign({ done: {}, docs: {}, open: {}, inputs: {}, sources: [] }, s); }
+} catch { state = null; }
+render();
 </script>
 </body>
 </html>
