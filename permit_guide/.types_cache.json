@@ -1,0 +1,29 @@
+{
+ "types": [
+  {
+   "sr_type": "No Building Permit and Construction Violation",
+   "why": "Directly reports construction or building work being done without the Department of Buildings permit required for projects such as garages, porches, decks, or moving walls, doors, columns and beams."
+  },
+  {
+   "sr_type": "Building Violation",
+   "why": "Filed under the 311 \"DOB - Buildings\" service group, it reports building conditions or work that violate the Chicago Building Code, the code a building permit is issued to satisfy."
+  },
+  {
+   "sr_type": "Buildings - Plumbing Violation",
+   "why": "Points to plumbing work covered by DOB permitting, since constructing or altering a plumbing system requires a building permit and permit review."
+  },
+  {
+   "sr_type": "Porch Inspection Request",
+   "why": "Requests an inspection of a porch, and building, replacing or enclosing a porch (50+ sq. ft. or 6 ft. over grade) is permit-requiring work under DOB."
+  },
+  {
+   "sr_type": "Vacant/Abandoned Building Complaint",
+   "why": "Filed under the 311 \"DOB - Buildings\" service group and concerns vacant structures whose securing, repair or demolition is permit-regulated DOB work."
+  }
+ ],
+ "sources": [
+  "http://311request.cityofchicago.org/reports/list_services",
+  "https://www.chicago.gov/city/en/sites/guide-to-building-permits/home/help/faq/DOB/bldg-permit-not-required/all.html",
+  "https://www.chicago.gov/content/dam/city/depts/bldgs/general/Homeowner/GuidetoPermits110119.pdf"
+ ]
+}

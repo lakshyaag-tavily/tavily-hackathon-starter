@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chicago's Personal Building Permit Expeditor</title>
+<style>
+  :root {
+    --ink:#14213a; --muted:#475770; --line:#d3dbe6; --bg:#f2f5f9; --card:#fff;
+    --blue:#0b5fa5; --blue-tint:#e8f1fa; --flag:#41b6e6; --star:#c8202f;
+    --green:#1b6e41; --green-tint:#eaf6ef; --red:#a3261c; --red-tint:#fcefed;
+    --ease:cubic-bezier(.16,1,.3,1); --amber:#8a5a00;
+  }
+  * { box-sizing:border-box; }
+  html { -webkit-text-size-adjust:100%; }
+  body { margin:0; font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--ink); background:var(--bg); }
+  ::selection { background:var(--flag); color:var(--ink); }
+  input, textarea, select, button { font:inherit; color:inherit; }
+  input[type=checkbox] { accent-color:var(--blue); }
+  :focus-visible { outline:3px solid var(--blue); outline-offset:2px; border-radius:4px; }
+  a { color:var(--blue); text-underline-offset:3px; }
+  [hidden] { display:none !important; }
+
+  .xhead{--muted:#475770;--line:#d3dbe6;--blue:#0b5fa5;--flag:#41b6e6;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;background:#fff;z-index:99999}
+  .xhead *{box-sizing:border-box}
+  .xhead .flagbar{height:14px;background:linear-gradient(var(--flag) 0 4px,transparent 4px 10px,var(--flag) 10px 14px)}
+  .xhead header{border-bottom:1px solid var(--line)}
+  .xhead .t{max-width:760px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:10px;min-height:56px}
+  .xhead .t svg{width:26px;height:26px;flex:none}
+  .xhead .t strong{font-size:17px;line-height:1.2;letter-spacing:-.01em;color:#14213a}
+  .xhead nav{max-width:760px;margin:0 auto;padding:0 16px;display:flex;flex-wrap:wrap;gap:0 4px}
+  .xhead nav a{display:flex;align-items:center;min-height:44px;padding:0 10px;font-size:15px;font-weight:600;color:var(--muted);text-decoration:none;white-space:nowrap;border-bottom:3px solid transparent}
+  .xhead nav{flex-wrap:nowrap}.xhead nav a{gap:6px}.xhead nav a svg{width:18px;height:18px;flex:none}.xhead nav .s{display:none}@media (max-width:560px){.xhead nav{padding:0 4px;gap:0}.xhead nav a{flex:1 1 0;flex-direction:column;justify-content:center;gap:2px;padding:6px 4px;font-size:11.5px;min-height:48px;text-align:center;white-space:normal}.xhead nav .l{display:none}.xhead nav .s{display:inline}}.xhead nav a[aria-current]{color:var(--blue);border-bottom-color:var(--blue)}
+  .xhead { position:sticky; top:0; }
+
+  main { max-width:760px; margin:0 auto; padding:24px 16px 96px; }
+  h1 { font-size:clamp(28px,6vw,34px); line-height:1.15; letter-spacing:-.02em; margin:0 0 8px; text-wrap:balance; }
+  h2 { font-size:24px; line-height:1.25; margin:32px 0 10px; letter-spacing:-.01em; }
+  h3 { margin:0; font-size:18px; line-height:1.3; }
+  .sub { color:var(--muted); margin:0 0 20px; max-width:62ch; text-wrap:pretty; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px; }
+
+  /* intake */
+  label.lbl { display:block; font-weight:600; font-size:15px; margin:0 0 6px; }
+  .hint { font-size:14px; color:var(--muted); margin:4px 0 0; }
+  textarea, input[type=text], select { width:100%; padding:11px 12px; border:1px solid #9aa8bc; border-radius:8px; background:#fff; min-height:48px; }
+  textarea { resize:vertical; }
+  ::placeholder { color:#5b6a80; opacity:1; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0 0; }
+  .chip { min-height:44px; padding:0 14px; border:1px solid var(--line); border-radius:99px; background:#fff; cursor:pointer; font-size:15px; }
+  .chip:hover { background:var(--blue-tint); border-color:var(--blue); }
+  .more { margin-top:18px; border-top:1px solid var(--line); padding-top:14px; }
+  .moreh { margin:0; font-weight:600; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  @media (max-width:560px) { .grid2 { grid-template-columns:1fr; } }
+  .field { margin-top:12px; }
+  .deep { display:flex; align-items:center; gap:10px; min-height:44px; margin-top:10px; font-weight:400; }
+  .deep input { width:22px; height:22px; flex:none; }
+  .btn { min-height:48px; padding:0 20px; border-radius:8px; border:1px solid var(--line); background:#fff; cursor:pointer; font-weight:600; display:inline-flex; align-items:center; justify-content:center; gap:8px; text-decoration:none; color:var(--ink); }
+  .btn.primary { background:var(--blue); border-color:var(--blue); color:#fff; }
+  .btn.primary:hover { background:#094e88; }
+  .btn.sm { min-height:44px; padding:0 14px; font-weight:500; }
+  .btn.danger { color:var(--red); }
+  .btn svg { width:18px; height:18px; }
+  .submit { margin-top:18px; width:100%; }
+  @media (min-width:561px) { .submit { width:auto; } }
+  .replace { margin:12px 0 0; padding:10px 12px; background:var(--blue-tint); border-radius:8px; font-size:14px; }
+
+  #process { margin-bottom:24px; }
+  .flow { list-style:none; display:grid; grid-template-columns:repeat(5,1fr); padding:28px 12px 22px; margin:24px 0 0; background:var(--card); border:1px solid var(--line); border-radius:12px; position:relative; }
+  .flow::before { content:""; position:absolute; top:62px; left:10%; right:10%; height:4px; background:linear-gradient(90deg,var(--blue),var(--green)); border-radius:2px; }
+  .flow li { position:relative; text-align:center; padding:0 6px; font-size:14px; color:var(--muted); }
+  .flow .ic { display:grid; place-items:center; width:68px; height:68px; margin:0 auto 12px; border-radius:50%; background:#fff; border:4px solid var(--blue); color:var(--blue); position:relative; }
+  .flow li:last-child .ic { border-color:var(--green); color:var(--green); }
+  .flow .ic svg { width:32px; height:32px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+  .flow .n { position:absolute; top:-6px; right:-6px; width:24px; height:24px; border-radius:50%; background:var(--ink); color:#fff; font:700 13px/24px system-ui; }
+  .flow b { display:block; color:var(--ink); font-size:16px; margin-bottom:2px; }
+  .flow .tr, .flow .dp { display:flex; flex-wrap:wrap; justify-content:center; gap:4px; margin-top:8px; }
+  .flow i { font-style:normal; font-size:12px; border-radius:99px; padding:1px 8px; }
+  .flow .tr i { background:var(--blue-tint); color:var(--blue); border:1px solid #b9d3ee; }
+  .flow .dp i { background:#eef0f4; color:var(--ink); border-radius:4px; padding:1px 7px; }
+  .flowkey { margin:8px 0 0; font-size:14px; color:var(--muted); }
+  @media (max-width:640px) {
+    .flow { grid-template-columns:1fr; gap:22px; padding:24px 16px 24px 24px; }
+    .flow::before { top:58px; bottom:60px; left:58px; right:auto; width:4px; height:auto; }
+    .flow li { display:grid; grid-template-columns:68px 1fr; gap:0 16px; text-align:left; align-items:center; }
+    .flow .ic { margin:0; grid-row:span 2; }
+    .flow .tr, .flow .dp { justify-content:flex-start; }
+  }
+  .trust { margin:16px 0 0; color:var(--muted); font-size:15px; max-width:62ch; }
+
+  /* progress */
+  #progress { margin-top:4px; }
+  #progress .row { display:flex; align-items:center; gap:12px; flex-wrap:wrap; justify-content:space-between; }
+  #stage { font-weight:600; }
+  .elapsed { color:var(--muted); font-size:14px; }
+  .meter { height:8px; background:var(--line); border-radius:4px; overflow:hidden; margin:14px 0 6px; }
+  .meter i { display:block; height:100%; width:35%; background:var(--blue); border-radius:4px; animation:slide 1.6s var(--ease) infinite; }
+  @keyframes slide { from { margin-left:-35%; } to { margin-left:100%; } }
+  #stage:focus { outline:none; }
+  .recap { margin:0 0 10px; color:var(--muted); overflow-wrap:anywhere; }
+  .skel { margin-top:12px; height:56px; border-radius:12px; background:linear-gradient(90deg,#e6ebf2 25%,#f2f5f9 50%,#e6ebf2 75%); background-size:200% 100%; animation:sh 1.4s linear infinite; }
+  @keyframes sh { to { background-position:-200% 0; } }
+  .skel.tall { height:120px; }
+
+  /* error */
+  #error { border-color:#e3b3ae; background:var(--red-tint); }
+  #error h2 { margin:0 0 6px; font-size:18px; display:flex; gap:8px; align-items:center; color:var(--red); }
+  #error svg { width:22px; height:22px; flex:none; }
+  #error .acts { display:flex; flex-wrap:wrap; gap:10px; margin-top:12px; }
+  #error summary { cursor:pointer; min-height:44px; display:flex; align-items:center; font-size:14px; color:var(--muted); }
+  #error pre { white-space:pre-wrap; font-size:13px; margin:0; color:var(--muted); }
+
+  /* result */
+  #result.fresh { animation:rise .35s var(--ease) both; }
+  @keyframes rise { from { opacity:0; transform:translateY(8px); } }
+  #planTitle { margin:4px 0 12px; font-size:26px; overflow-wrap:anywhere; }
+  .progressline { display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; font-size:15px; }
+  .saved { color:var(--muted); font-size:14px; }
+  .bar { height:10px; background:var(--line); border-radius:5px; overflow:hidden; margin:8px 0; }
+  .bar i { display:block; height:100%; width:0; background:var(--green); transition:width .3s var(--ease); }
+  .tools { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+  .proj { display:grid; grid-template-columns:auto 1fr; gap:2px 12px; margin:0 0 12px; font-size:15px; }
+  .proj dt { color:var(--muted); }
+  .proj dd { margin:0; overflow-wrap:anywhere; font-weight:600; }
+  .proj + .btn { margin-bottom:14px; }
+  details.menu { margin-top:6px; }
+  details.menu > summary { min-height:44px; display:flex; align-items:center; cursor:pointer; color:var(--blue); font-weight:600; }
+  details.menu .danger-zone { margin-top:18px; padding-top:12px; border-top:1px solid var(--line); }
+  #nextbar { position:fixed; left:0; right:0; bottom:0; z-index:9; background:var(--card); border-top:1px solid var(--line); padding:10px 16px calc(10px + env(safe-area-inset-bottom)); }
+  #nextbar div { max-width:760px; margin:0 auto; display:flex; gap:12px; align-items:center; justify-content:space-between; }
+  #nextbar span { min-width:0; font-weight:600; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
+  #nextbar .btn { flex:none; }
+  #nextbar:not([hidden]) ~ #toast { bottom:88px; }
+  #call a { display:inline-block; padding:12px 4px; margin:-12px 0; }
+  .done-msg { margin:12px 0 0; padding:12px 14px; border-radius:8px; background:var(--green-tint); color:var(--green); font-weight:600; }
+
+  .track { margin-top:12px; background:var(--blue-tint); border-color:#b9d3ee; }
+  .track h2 { margin:0 0 6px; font-size:14px; font-weight:600; color:var(--muted); }
+  .track .big { font-size:20px; line-height:1.3; font-weight:700; margin:0; }
+  .track p { margin:8px 0 0; }
+  .track .call { margin-top:14px; display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+  .arch { margin-top:12px; background:#fbf1dc; border-color:#e8d3a0; }
+  .arch h2 { margin:0 0 6px; font-size:16px; }
+  .arch p { margin:0 0 10px; }
+  .arch ul { list-style:none; margin:10px 0 0; padding:0; }
+  .arch li { padding:10px 0; border-top:1px solid var(--line); }
+  .arch li a { font-weight:600; overflow-wrap:anywhere; }
+  .arch li span { display:block; font-size:14px; color:var(--muted); margin-top:2px; }
+  .chk-inline { display:flex; align-items:center; gap:10px; min-height:44px; font-weight:600; }
+  #conCard ul { list-style:none; margin:10px 0 0; padding:0; }
+  #conCard li { padding:10px 0; border-top:1px solid var(--line); }
+  #conCard li a { font-weight:600; overflow-wrap:anywhere; }
+  #conCard li span { display:block; font-size:14px; color:var(--muted); margin-top:2px; }
+  .pathsh { margin:24px 0 10px; }
+  .paths { display:grid; gap:12px; }
+  .path > summary { cursor:pointer; list-style:none; min-height:44px; padding-right:28px; position:relative; }
+  .path > summary::-webkit-details-marker { display:none; }
+  .path > summary::after { content:""; position:absolute; right:4px; top:14px; width:9px; height:9px; border:solid var(--muted); border-width:0 2px 2px 0; transform:rotate(45deg); transition:transform .2s var(--ease); }
+  .path[open] > summary::after { transform:rotate(-135deg); top:20px; }
+  .path h3 { margin:0 0 2px; }
+  .path .who { display:block; color:var(--muted); font-size:15px; }
+  .path ol { margin:12px 0 0; padding-left:22px; }
+  .path li { margin:6px 0; }
+  .path li a { display:inline-block; padding:8px 0; }
+  .mapbox { margin-top:20px; }
+  .mapbox > summary { min-height:44px; display:flex; align-items:center; cursor:pointer; font-weight:600; }
+  .mapbox iframe { width:100%; height:420px; border:1px solid var(--line); border-radius:8px; margin-top:8px; }
+  @media (max-width:560px) { .mapbox iframe { height:340px; } }
+  .nudge { margin-top:12px; font-size:15px; }
+  .nudge button { background:none; border:0; padding:0; color:var(--blue); text-decoration:underline; cursor:pointer; min-height:44px; }
+  .note { color:var(--muted); font-size:15px; margin:12px 0 0; }
+
+  details.docs { margin-top:12px; padding:0; }
+  details.docs > summary { min-height:56px; padding:0 18px; display:flex; align-items:center; cursor:pointer; font-weight:600; }
+  details.docs ul { list-style:none; margin:0; padding:0 18px 12px; }
+
+  .doc { display:flex; gap:10px; align-items:flex-start; min-height:44px; padding:8px 0; cursor:pointer; }
+  .doc input { width:22px; height:22px; flex:none; margin-top:1px; }
+  .doc.ok span { color:var(--muted); }
+  ul.have { list-style:none; margin:0; padding:0; }
+  ul.have li { padding:3px 0; }
+  ul.have li.ok { color:var(--muted); }
+
+  .steps { display:grid; gap:10px; }
+  .step { padding:0; }
+  .step .head { display:grid; grid-template-columns:48px 1fr; align-items:start; }
+  .chk { width:48px; min-height:56px; display:grid; place-items:center; cursor:pointer; }
+  .chk input { width:24px; height:24px; }
+  .step h3 { min-width:0; }
+  .tbtn { width:100%; min-height:56px; padding:10px 14px 10px 0; background:none; border:0; text-align:left; cursor:pointer; display:grid; grid-template-columns:1fr 24px; gap:8px; align-items:start; }
+  .tbtn .t { font-weight:650; overflow-wrap:anywhere; }
+  .tbtn .m { display:block; font-weight:400; font-size:14px; color:var(--muted); margin-top:2px; }
+  .tbtn svg { width:20px; height:20px; margin-top:2px; transition:transform .2s var(--ease); color:var(--muted); }
+  .tbtn[aria-expanded=true] svg { transform:rotate(180deg); }
+  .badge { display:inline-block; font-size:13px; font-weight:700; background:var(--blue); color:#fff; border-radius:99px; padding:1px 10px; margin-right:8px; vertical-align:1px; }
+  .step.next { border:2px solid var(--blue); }
+  .step.is-done { background:var(--green-tint); border-color:#b9dfc6; }
+  .step.is-done .t { color:var(--green); }
+  .body { padding:0 18px 16px 48px; }
+  .body p { margin:0 0 10px; }
+  .facts { display:grid; grid-template-columns:auto 1fr; gap:4px 12px; margin:0 0 10px; font-size:15px; }
+  .facts dt { color:var(--muted); }
+  .facts dd { margin:0; overflow-wrap:anywhere; }
+  .body h4 { margin:10px 0 2px; font-size:15px; }
+  .gloss { margin:10px 0 0; font-size:14px; color:var(--muted); background:var(--bg); border-radius:8px; padding:8px 12px; }
+  .gloss dt { font-weight:600; color:var(--ink); }
+  .gloss dd { margin:0 0 6px; }
+  .official { display:inline-flex; align-items:center; min-height:44px; font-weight:600; }
+
+  ul.plain { margin:0; padding-left:20px; }
+  ul.plain li { margin:6px 0; }
+  ul.src { list-style:none; padding:0; margin:0; }
+  ul.src a { display:block; padding:10px 0; min-height:44px; overflow-wrap:anywhere; }
+  .fine { font-size:14px; color:var(--muted); margin-top:28px; }
+
+  #toast { position:fixed; left:50%; bottom:16px; transform:translateX(-50%); width:calc(100% - 32px); max-width:480px; background:var(--ink); color:#fff; border-radius:10px; padding:6px 8px 6px 16px; display:flex; align-items:center; justify-content:space-between; gap:12px; z-index:10; }
+  #toast button { background:none; border:0; color:#9fd6f5; font-weight:700; min-height:44px; padding:0 12px; cursor:pointer; }
+  .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation:none !important; transition:none !important; }
+  }
+  @media print {
+    body { background:#fff; }
+    .xhead, header.top, #nextbar, #intake, #process, #progress, #error, #toast, .tools, .nudge, .tbtn svg, .call, .skel { display:none !important; }
+    .body[hidden] { display:block !important; }
+    details.docs:not([open]) ul { display:block; }
+    .card { break-inside:avoid; border-color:#999; }
+    a[href^="http"]::after { content:" (" attr(href) ")"; font-size:12px; word-break:break-all; }
+  }
+</style>
+</head>
+<body>
+<div class="xhead"><div class="flagbar" aria-hidden="true"></div>
+<header class="top"><div class="t">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><polygon fill="#c8202f" points="12,1 14.75,7.24 21.53,6.5 17.5,12 21.53,17.5 14.75,16.76 12,23 9.25,16.76 2.47,17.5 6.5,12 2.47,6.5 9.25,7.24"/></svg>
+  <strong>Chicago's Personal Building Permit Expeditor</strong>
+</div>
+  <nav aria-label="Main"><a href="/" id="navHome" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg><span class="l">Home</span><span class="s">Home</span></a><a href="/map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg><span class="l">Map</span><span class="s">Map</span></a><a href="/#app" id="navApp" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6v3H9zM7 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-1M8.5 14l2.5 2.5L16 11"/></svg><span class="l">My application</span><span class="s">Application</span></a><a href="/violations" id="vioLink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3L2 20h20L12 3zM12 10v5M12 18h.01"/></svg><span class="l">Violations</span><span class="s">Violations</span></a><a href="/leads"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.2-.6-.6-2.2z"/></svg><span class="l">Contractors</span><span class="s">Contractors</span></a></nav>
+</header>
+</div>
+
+<main>
+  <div id="sr-live" class="sr" role="status" aria-live="polite"></div>
+
+  <section id="error" class="card" hidden role="alert">
+    <h2 id="errHead" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 7v6M12 17h.01"/></svg> We couldn't build your checklist</h2>
+    <p id="errMsg"></p>
+    <div class="acts"><button class="btn primary" id="retry" type="button">Try again</button><a class="btn" href="https://www.chicago.gov/city/en/depts/bldgs/provdrs/permits/svcs/express-permits.html" target="_blank" rel="noopener noreferrer">Open the City's permit pages</a></div>
+    <details><summary>Technical details</summary><pre id="errRaw"></pre></details>
+  </section>
+
+  <section id="process" aria-label="The permit process">
+    <ol class="flow" aria-label="How the permit process works">
+      <li><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z"/></svg><span class="n">1</span></span><div><b>Scope it</b>Say what you want to build or open<div class="dp"><i>311</i><i>Buildings</i></div></div></li>
+      <li><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h6"/></svg><span class="n">2</span></span><div><b>Prepare</b>Gather forms, plans and licenses<div class="dp"><i>Zoning</i><i>Buildings</i></div></div></li>
+      <li><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6v3H9zM7 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-1M8.5 14l2.5 2.5L16 11"/></svg><span class="n">3</span></span><div><b>Apply</b>Choose your track<div class="tr"><i>Express</i><i>Standard Review</i><i>Self-Cert</i></div><div class="dp"><i>Buildings</i><i>BACP</i></div></div></li>
+      <li><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6v12M15 9.5c0-1.4-1.3-2-3-2s-3 .8-3 2 1.3 1.8 3 2.2 3 .9 3 2.3-1.3 2-3 2-3-.7-3-2"/></svg><span class="n">4</span></span><div><b>Review &amp; pay</b>City reviews your plans; you pay fees<div class="dp"><i>Buildings</i><i>Zoning</i><i>CDOT</i></div></div></li>
+      <li><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V8l8-5 8 5v13M9 21v-6h6v6M3 21h18"/></svg><span class="n">5</span></span><div><b>Build &amp; inspect</b>Permit issued, work, final sign-off<div class="dp"><i>Buildings</i></div></div></li>
+    </ol>
+    <p class="flowkey">Grey tags show the City departments usually involved: Buildings (Dept. of Buildings), Zoning, CDOT (transportation, for work in the public way), BACP (business licenses), 311. It varies by project; your checklist names the exact ones.</p>
+    <h2 class="pathsh" id="pathsH">Pick your path</h2>
+    <div class="paths" role="group" aria-labelledby="pathsH">
+      <details class="card path">
+        <summary><h3>I need work done on my property</h3><span class="who">Homeowners, landlords and business owners hiring architects and contractors.</span></summary>
+        <ol>
+          <li><a href="#goal">Describe your project</a> and build your checklist.</li>
+          <li>Check if you need an architect. In <a href="/#app">My application</a>, search firms near you.</li>
+          <li>Follow the checklist steps to get your permit from the City.</li>
+          <li>Tick "I have my permit", then search contractors near you. Get three written quotes that name the permit number.</li>
+        </ol>
+      </details>
+      <details class="card path">
+        <summary><h3>I'm a contractor looking for work</h3><span class="who">Trades and builders who want jobs that need permits.</span></summary>
+        <ol>
+          <li>Open <a href="/leads">Contractors</a>, pick your trade and browse buildings with open violations.</li>
+          <li>Look up the address on <a href="/violations">Violations</a> to read what the City cited.</li>
+          <li>Check <a href="/map">Map</a> for community areas with the most permit-related complaints.</li>
+          <li>Before you pitch, confirm your license with <a href="https://www.chicago.gov/city/en/depts/bacp.html" target="_blank" rel="noopener noreferrer">Business Affairs and Consumer Protection</a>.</li>
+        </ol>
+      </details>
+      <details class="card path">
+        <summary><h3>I'm City staff (DPD) checking impact</h3><span class="who">Planning and permitting staff who want to see where the process hurts.</span></summary>
+        <ol>
+          <li>Open <a href="/map">Map</a> and switch between 311 complaints and the estimated cost of waiting for permits.</li>
+          <li>Hover a community area for its breakdown by complaint type.</li>
+          <li>Use <a href="/violations">Violations</a> to see the buildings behind a hotspot.</li>
+          <li>Use <a href="/leads">Contractors</a> to see open violations by building and trade, which is where work is waiting.</li>
+        </ol>
+      </details>
+    </div>
+  </section>
+
+  <section id="intake" aria-labelledby="h1">
+    <h1 id="h1">What are you building?</h1>
+    <p class="sub">Describe your project. You get an ordered checklist of the City of Chicago building permits, forms and fees it needs, each linked to an official page.</p>
+    <p class="sub"><a href="https://webapps1.chicago.gov/buildingrecords/" target="_blank" rel="noopener noreferrer">Check if your property has building violations on file &rarr;</a></p>
+    <form id="f" class="card" novalidate>
+      <label class="lbl" for="goal">Your project</label>
+      <textarea id="goal" rows="2" maxlength="300" required placeholder="e.g. rebuild the rear porch on my two-flat"></textarea>
+      <div class="chips" role="group" aria-label="Example projects">
+        <button type="button" class="chip" data-g="build a rear porch on my two-flat">Rear porch</button>
+        <button type="button" class="chip" data-g="add a dormer to my brick bungalow">Dormer</button>
+        <button type="button" class="chip" data-g="renovate the interior of my storefront">Storefront renovation</button>
+      </div>
+      <div class="more" id="more">
+        <p class="moreh">Details for a better answer</p>
+        <div class="grid2">
+          <div class="field"><label class="lbl" for="address">Address or neighborhood</label>
+            <input type="text" id="address" autocomplete="street-address" placeholder="e.g. 2100 N Milwaukee Ave">
+            <p class="hint">Optional. Zoning and landmark rules depend on the location.</p></div>
+          <div class="field"><label class="lbl" for="role">I am the...</label>
+            <select id="role"><option value="">Not sure</option><option>Property owner</option><option>Tenant</option><option>Contractor</option><option>Architect or engineer</option></select>
+            <p class="hint">Optional. The application track depends on who files.</p></div>
+        </div>
+        <div class="field"><label class="lbl" for="details">Size or details</label>
+          <input type="text" id="details" placeholder="e.g. 2 stories, 12 units, 4,000 sq ft, replacing existing">
+          <p class="hint">Optional. Height, number of units and square footage decide the track.</p></div>
+        <label class="deep"><input type="checkbox" id="deep"> <span>Deeper research. Slower and more thorough; best for larger projects.</span></label>
+      </div>
+      <p class="replace" id="replaceNote" hidden></p>
+      <button class="btn sm" id="restorePrev" type="button" hidden style="margin-top:10px">Restore my previous checklist</button>
+      <button class="btn primary submit" id="go" type="submit">Build my checklist</button>
+      <button class="btn sm" id="cancelEdit" type="button" hidden style="margin-top:10px">Back to my checklist</button>
+    </form>
+    <div id="empty">
+      <details class="card mapbox" id="mapBox" open>
+        <summary>Where permit-related 311 complaints cluster</summary>
+        <p class="hint">Chicago's 77 community areas. <a href="/map">Open full screen &rarr;</a></p>
+        <iframe id="mapFrame" title="Map of permit-related 311 complaints by Chicago community area" loading="lazy" src="/map"></iframe>
+      </details>
+      <p class="trust">Covers Chicago building permits: repairs, porches and decks, additions, renovations and new construction. If the City doesn't publish a fee or timeline, we say so instead of guessing.</p>
+    </div>
+  </section>
+
+  <section id="progress" class="card" hidden aria-live="off">
+    <p class="recap" id="recap"></p>
+    <div class="row"><span id="stage" tabindex="-1">Reading the City's permit pages and building your checklist</span><span class="elapsed" id="elapsed" aria-hidden="true"></span></div>
+    <div class="meter" aria-hidden="true"><i></i></div>
+    <p class="hint" id="waitHint">This usually takes 30 to 60 seconds. Your answer is built from live City pages.</p>
+    <div id="quick" hidden><p class="hint"><strong>Official pages we are reading for you</strong></p><ul class="have" id="quickList"></ul></div>
+    <button class="btn sm" id="cancelRun" type="button" style="margin-top:8px">Cancel</button>
+  </section>
+  <div id="skels" hidden aria-hidden="true"><div class="skel tall"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
+
+  <section id="result" hidden>
+    <h2 id="planTitle" tabindex="-1">Your checklist</h2>
+    <div class="card">
+      <dl class="proj" id="projDl"></dl>
+      <button class="btn sm" id="editDetails" type="button">Edit project details</button>
+      <div class="progressline"><strong id="count"></strong><span class="saved">Saved on this device</span></div>
+      <div class="bar" role="progressbar" aria-labelledby="count" aria-valuemin="0" aria-valuemax="100" id="pbar"><i id="fill"></i></div>
+      <p id="summary" style="margin:8px 0 0"></p>
+      <div id="doneMsg" class="done-msg" hidden>All steps are done. Keep your permit paperwork handy for inspections.</div>
+      <details class="menu"><summary>More options</summary>
+        <div class="tools"><button class="btn sm" id="newPlan" type="button">New checklist</button><button class="btn sm" id="copy" type="button">Copy checklist</button><button class="btn sm" id="print" type="button">Print</button></div>
+        <div class="tools danger-zone"><button class="btn sm danger" id="clear" type="button">Clear checklist</button></div>
+      </details>
+    </div>
+
+    <div class="card track" id="trackCard" hidden>
+      <h2>Your application track</h2>
+      <p class="big" id="trackHead"></p>
+      <p id="trackRest" hidden></p>
+      <dl class="gloss" id="trackGloss" hidden></dl>
+      <div class="call"><a class="btn primary" href="tel:311"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg>Not sure? Call 311</a></div>
+    </div>
+    <section class="card arch" id="archCard" hidden>
+      <h2 id="archHead"></h2>
+      <p id="archNote"></p>
+      <button class="btn sm" id="archBtn" type="button">Find architecture firms near you</button>
+      <p class="hint" id="archMsg" role="status"></p>
+      <p class="hint" id="archFine" hidden>These are web search results, not endorsements. Confirm any architect's Illinois license before you hire: <a href="https://online-dfpr.micropact.com/lookup/licenselookup.aspx" target="_blank" rel="noopener noreferrer">IDFPR license lookup</a>.</p>
+      <ul id="archList"></ul>
+    </section>
+    <section class="card arch" id="conCard">
+      <h2>Permit in hand? Find contractors</h2>
+      <label class="chk-inline"><input type="checkbox" id="havePermit"> I have my permit</label>
+      <p class="hint" id="conIntro">Tick this once the City issues your permit. We then search for contractors who do this kind of work near you.</p>
+      <button class="btn sm" id="conBtn" type="button" hidden>Find contractors near you</button>
+      <p class="hint" id="conMsg" role="status"></p>
+      <ul id="conList"></ul>
+      <p class="hint" id="conFine" hidden>These are web search results, not endorsements. Chicago contractors must hold the right City license and insurance. Check with <a href="https://www.chicago.gov/city/en/depts/bacp.html" target="_blank" rel="noopener noreferrer">Business Affairs and Consumer Protection</a>, and get at least three written quotes that name the permit number.</p>
+    </section>
+    <p class="nudge" id="nudge" hidden>This answer didn't use an address or building size, which can change the track. <button type="button" id="addDetails">Add details and rebuild</button></p>
+
+    <details class="card docs" id="docsCard" hidden><summary id="docsSum"></summary><ul id="docsList"></ul></details>
+
+    <h2>Steps</h2>
+    <p class="note" id="unpub" hidden></p>
+    <div class="steps" id="steps"></div>
+
+    <div id="warnWrap"><h2>Watch out for</h2><ul class="plain" id="warn"></ul></div>
+    <h2>Who to call</h2><p id="call"></p>
+    <h2>Sources</h2><ul class="src" id="src"></ul>
+    <p class="fine">Built from live research of official government pages. Fees, rules and timelines change. Confirm with the City before you apply or pay.</p>
+  </section>
+</main>
+
+<div id="nextbar" hidden><div><span id="nextText"></span><button class="btn primary sm" id="nextGo" type="button">Go to step</button></div></div>
+
+<div id="toast" hidden><span id="toastMsg"></span><button type="button" id="toastBtn"></button></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const KEY = "permit-guide-v1", PREV = "permit-guide-prev";
+let state = null, tab = "home", editing = false, ctrl = null, lastBody = null, toastTimer = null;
+
+const SVG = {
+  chev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>',
+};
+const GLOSS = [
+  [/plat of survey/i, "Plat of survey", "A drawing of your lot's boundaries and buildings, made by a licensed Illinois land surveyor."],
+  [/form 400\b/i, "Form 400", "The City's Building Permit Application form."],
+  [/form 401gc/i, "Form 401GC", "The form you file when you act as your own general contractor."],
+  [/form 402/i, "Form 402", "The Excavation Certification form."],
+  [/form 408[cr]?/i, "Forms 408C and 408R", "Energy code compliance statements, for commercial (C) and residential (R) work."],
+  [/e-?acceptance/i, "Contractor e-acceptance", "Each licensed contractor named on your application confirms online that they are doing the work."],
+  [/worktype/i, "Worktype", "The project category you pick in the City's online permit system, such as porch repair."],
+  [/express permit/i, "Express Permit Program", "The City's online system for repairs and some small improvements."],
+  [/standard plan review/i, "Standard Plan Review", "The track for small to mid-size new construction and renovation, reviewed by an assigned City project manager."],
+  [/self-?cert/i, "Self-Certification", "A track where a registered professional certifies that the drawings meet the building code."],
+  [/expediter/i, "Expediter", "A person licensed by the City's business affairs department who files permit paperwork for you."],
+  [/zoning/i, "Zoning approval", "The City's check that your use and size are allowed on your lot."],
+];
+
+const safeUrl = u => /^https?:\/\//i.test(u || "") ? u : null;
+const norm = s => String(s).toLowerCase().replace(/\s+/g, " ").trim().replace(/[.;,]+$/, "");
+const unknown = v => !v || /^\s*(not found|no fee stated|n\/a|none)\b/i.test(v);
+
+function el(tag, props = {}, ...kids) {
+  const n = Object.assign(document.createElement(tag), props);
+  kids.flat().forEach(k => k != null && n.append(k));
+  return n;
+}
+function svg(html) { const t = document.createElement("template"); t.innerHTML = html; return t.content.firstChild; }
+function link(url, text, cls) {
+  const u = safeUrl(url);
+  return u ? el("a", { href: u, target: "_blank", rel: "noopener noreferrer", textContent: text, className: cls || "" }) : null;
+}
+function linkPhones(text) {
+  const out = []; let last = 0;
+  for (const m of text.matchAll(/(\(?\d{3}\)?[\s.-]?\d{3}[\s.-]\d{4})|\b311\b/g)) {
+    out.push(text.slice(last, m.index));
+    out.push(el("a", { href: "tel:" + m[0].replace(/[^\d]/g, ""), textContent: m[0] }));
+    last = m.index + m[0].length;
+  }
+  out.push(text.slice(last));
+  return out;
+}
+function announce(msg) { const r = $("sr-live"); r.textContent = ""; setTimeout(() => r.textContent = msg, 50); }
+const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function save() { localStorage.setItem(KEY, JSON.stringify(state)); }
+
+function toast(msg, action, fn) {
+  clearTimeout(toastTimer);
+  $("toastMsg").textContent = msg;
+  const b = $("toastBtn");
+  b.hidden = !action; b.textContent = action || "";
+  b.onclick = () => { $("toast").hidden = true; fn && fn(); };
+  $("toast").hidden = false;
+  toastTimer = setTimeout(() => $("toast").hidden = true, 10000);
+}
+
+/* ---------- derived data ---------- */
+function plan() {
+  const d = state.data, steps = d.steps || [];
+  const done = i => !!state.done["s" + i];
+  const next = steps.findIndex((_, i) => !done(i));
+  const docs = [], seen = new Set();
+  steps.forEach(s => (s.documents || []).forEach(x => { const k = norm(x); if (k && !seen.has(k)) { seen.add(k); docs.push({ k, text: x }); } }));
+  return { d, steps, done, next, docs };
+}
+const isOpen = (i, p) => ("s" + i) in state.open ? state.open["s" + i] : i === p.next;
+
+/* ---------- render ---------- */
+function render() {
+  const has = !!state;
+  if (!has) tab = "home";
+  const home = tab === "home", app = has && !home;
+  $("navApp").hidden = !has;
+  $("navHome").toggleAttribute("aria-current", home);
+  $("navApp").toggleAttribute("aria-current", app);
+  if (home) $("navHome").setAttribute("aria-current", "page"); if (app) $("navApp").setAttribute("aria-current", "page");
+  $("process").hidden = !home;
+  $("intake").hidden = !(home || editing);
+  $("result").hidden = !app;
+  $("empty").hidden = !home;
+  $("cancelEdit").hidden = !(has && (home || editing));
+  $("h1").textContent = has ? "Build a new checklist" : "What are you building?";
+  $("restorePrev").hidden = !(localStorage.getItem(PREV) && (editing || home));
+  if (!has) { $("replaceNote").hidden = true; $("nextbar").hidden = true; return; }
+
+  const p = plan(), n = p.steps.length, k = p.steps.filter((_, i) => p.done(i)).length;
+  const ticks = k + Object.values(state.docs).filter(Boolean).length;
+  const rn = $("replaceNote");
+  rn.hidden = !((editing || home) && ticks);
+  rn.textContent = `Building a new checklist replaces your current one (${k} of ${n} steps done). You can restore it afterward.`;
+
+  $("nextbar").hidden = !app || editing || p.next < 0;
+  if (p.next >= 0) $("nextText").textContent = `Next: ${p.next + 1}. ${p.steps[p.next].name}`;
+
+  // the four inputs stay on the page with the plan
+  const inp = state.inputs || {};
+  $("projDl").replaceChildren(...[["Project", state.goal], ["Address", inp.address], ["I am the", inp.role], ["Details", inp.details]]
+    .filter(r => r[1] && String(r[1]).trim()).flatMap(r => [el("dt", { textContent: r[0] }), el("dd", { textContent: r[1] })]));
+
+  $("count").textContent = `${k} of ${n} steps done`;
+  $("fill").style.width = n ? (100 * k / n) + "%" : "0";
+  $("pbar").setAttribute("aria-valuenow", n ? Math.round(100 * k / n) : 0);
+  $("summary").textContent = p.d.summary || "";
+  $("doneMsg").hidden = !(n && k === n);
+
+  const pw = p.d.pathway || "";
+  $("trackCard").hidden = !pw;
+  const m = pw.match(/^(.{12,170}?)(?:[:.]\s+|\s[\u2014\u2013-]\s)([\s\S]+)$/);
+  $("trackHead").textContent = m ? m[1] : pw;
+  $("trackRest").hidden = !m;
+  $("trackRest").textContent = m ? m[2][0].toUpperCase() + m[2].slice(1) : "";
+  const tg = GLOSS.filter(g => g[0].test(pw));
+  $("trackGloss").hidden = !tg.length;
+  $("trackGloss").replaceChildren(...tg.flatMap(g => [el("dt", { textContent: g[1] }), el("dd", { textContent: g[2] })]));
+  $("nudge").hidden = !!((inp.address || inp.details || "").trim());
+
+  renderArchitect(p.d);
+  renderContractors();
+
+  const dr = p.docs.filter(x => state.docs[x.k]).length;
+  $("docsCard").hidden = !p.docs.length;
+  $("docsSum").textContent = `Documents to gather (${dr} of ${p.docs.length} ready)`;
+  $("docsList").replaceChildren(...p.docs.map((x, j) => docRow(x, "dr" + j)));
+
+  const nfCount = p.steps.filter(s => unknown(s.fee) && unknown(s.timeline)).length;
+  const un = $("unpub");
+  un.hidden = !nfCount;
+  un.textContent = nfCount ? `The City doesn't publish a fee or timeline for ${nfCount} of ${n} steps, so none is shown for them. Use the City's permit fee calculator.` : "";
+
+  $("steps").replaceChildren(...p.steps.map((s, i) => stepCard(s, i, p)));
+
+  $("warn").replaceChildren(...(p.d.watch_out_for || []).map(w => el("li", { textContent: w })));
+  $("warnWrap").hidden = !(p.d.watch_out_for || []).length;
+  $("call").replaceChildren(...linkPhones(p.d.who_to_call || "Dial 311."));
+  $("src").replaceChildren(...(state.sources || []).map(s => el("li", {}, link(s.url, s.title || s.url))));
+}
+
+const ARCH = { yes: "An architect is required", maybe: "You may need an architect", no: "You probably don't need an architect" };
+function renderArchitect(d) {
+  const lvl = d.architect_needed || "maybe", show = true;
+  $("archCard").hidden = !show;
+  if (!show) return;
+  $("archHead").textContent = ARCH[lvl] || ARCH.maybe;
+  $("archNote").textContent = d.architect_note || "Many permits need drawings prepared and sealed by a licensed Illinois architect or structural engineer. Check your checklist steps, or search for firms near you.";
+  $("archBtn").hidden = lvl === "no";
+  const found = state.architects || [];
+  $("archBtn").textContent = found.length ? "Search again" : "Find architecture firms near you";
+  $("archList").replaceChildren(...found.map(a => el("li", {}, link(a.url, a.title || a.url), el("span", { textContent: a.snippet }))));
+  $("archFine").hidden = !found.length;
+}
+
+
+function renderContractors() {
+  const on = !!state.permitIssued, found = state.contractors || [];
+  $("havePermit").checked = on;
+  $("conBtn").hidden = !on; $("conIntro").hidden = on;
+  $("conBtn").textContent = found.length ? "Search again" : "Find contractors near you";
+  $("conList").replaceChildren(...found.map(a => el("li", {}, link(a.url, a.title || a.url), el("span", { textContent: a.snippet }))));
+  $("conFine").hidden = !found.length;
+}
+$("havePermit").addEventListener("change", e => { state.permitIssued = e.target.checked; save(); renderContractors(); });
+$("conBtn").addEventListener("click", async () => {
+  const b = $("conBtn"), msg = $("conMsg");
+  b.disabled = true; msg.textContent = "Searching for contractors near you...";
+  try {
+    const r = await fetch("/api/contractors", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ goal: state.goal, address: (state.inputs || {}).address || "" }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || r.statusText);
+    state.contractors = j.results || []; save();
+    msg.textContent = state.contractors.length ? "" : "No results found. Try adding an address.";
+    renderContractors();
+  } catch (e) { msg.textContent = "Search failed: " + e.message; }
+  finally { b.disabled = false; }
+});
+
+async function findArchitects() {
+  const b = $("archBtn"), msg = $("archMsg");
+  b.disabled = true; msg.textContent = "Searching for firms near you...";
+  try {
+    const r = await fetch("/api/architects", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ goal: state.goal, address: (state.inputs || {}).address || "" }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || r.statusText);
+    state.architects = j.results || []; save();
+    msg.textContent = state.architects.length ? "" : "No results found. Try a different address or call 311.";
+    renderArchitect(state.data);
+  } catch (e) { msg.textContent = "Search failed: " + e.message; }
+  finally { b.disabled = false; }
+}
+
+function docRow(x, id) {
+  const ok = !!state.docs[x.k];
+  const cb = el("input", { type: "checkbox", id, checked: ok });
+  cb.addEventListener("change", () => { state.docs[x.k] = cb.checked; save(); rerender(id); });
+  return el("li", {}, el("label", { className: "doc" + (ok ? " ok" : "") }, cb, el("span", { textContent: x.text })));
+}
+
+function stepCard(s, i, p) {
+  const id = "s" + i, open = isOpen(i, p), done = p.done(i), isNext = i === p.next;
+  const cb = el("input", { type: "checkbox", id, checked: done });
+  cb.setAttribute("aria-label", `Mark done: ${s.name}`);
+  cb.addEventListener("change", () => {
+    state.done[id] = cb.checked;
+    if (cb.checked) (s.documents || []).forEach(x => state.docs[norm(x)] = true); // a finished step means its paperwork is in hand
+    save(); rerender(id);
+  });
+
+  const prevAgency = i ? p.steps[i - 1].agency : null;
+  const meta = [
+    s.agency && s.agency !== prevAgency ? s.agency : null,
+    (s.documents || []).length ? `${s.documents.length} to have ready` : null,
+    !unknown(s.fee) && s.fee.length <= 40 ? s.fee : null,
+    !unknown(s.timeline) && s.timeline.length <= 30 ? s.timeline : null,
+  ].filter(Boolean).join(" \u00b7 ");
+  const btn = el("button", { type: "button", className: "tbtn", id: "t" + i },
+    el("span", {},
+      el("span", { className: "t" },
+        done ? el("span", { className: "sr", textContent: "Completed: " }) : null,
+        isNext ? el("span", { className: "badge", textContent: "Next" }) : null, `${i + 1}. ${s.name}`),
+      meta ? el("span", { className: "m", textContent: meta }) : null),
+    svg(SVG.chev));
+  btn.setAttribute("aria-expanded", open);
+  btn.setAttribute("aria-controls", "b" + i);
+  btn.addEventListener("click", () => { state.open[id] = !isOpen(i, p); save(); rerender("t" + i); });
+
+  const facts = [];
+  if (!unknown(s.fee)) facts.push(el("dt", { textContent: "Fee" }), el("dd", { textContent: s.fee }));
+  if (!unknown(s.timeline)) facts.push(el("dt", { textContent: "Time" }), el("dd", { textContent: s.timeline }));
+
+  const hay = [s.name, s.why, ...(s.documents || [])].join(" ");
+  const gl = GLOSS.filter(g => g[0].test(hay));
+  // documents are ticked in one place (the roll-up); here they only show their status
+  const docs = (s.documents || []).map(x => { const ready = !!state.docs[norm(x)]; return el("li", { className: ready ? "ok" : "", textContent: x + (ready ? " (ready)" : "") }); });
+
+  const body = el("div", { className: "body", id: "b" + i, hidden: !open },
+    el("p", { textContent: s.why || "" }),
+    facts.length ? el("dl", { className: "facts" }, facts) : null,
+    docs.length ? [el("h4", { textContent: "Have ready" }), el("ul", { className: "have" }, docs)] : null,
+    gl.length ? el("dl", { className: "gloss" }, gl.flatMap(g => [el("dt", { textContent: g[1] }), el("dd", { textContent: g[2] })])) : null,
+    link(s.apply_url, "Official page \u2192", "official"));
+
+  return el("article", { className: "card step" + (isNext ? " next" : "") + (done ? " is-done" : "") },
+    el("div", { className: "head" }, el("label", { className: "chk" }, cb), el("h3", {}, btn)), body);
+}
+
+function rerender(focusId) {
+  render();
+  if (focusId) { const e = $(focusId); if (e) e.focus({ preventScroll: true }); }
+}
+
+/* ---------- run ---------- */
+function showError(msg, raw) {
+  $("errMsg").textContent = msg;
+  $("errRaw").textContent = raw || "";
+  $("error").hidden = false;
+  $("errHead").focus();
+  window.scrollTo({ top: 0, behavior: reduced() ? "auto" : "smooth" });
+}
+
+async function run(body) {
+  lastBody = body;
+  const prev = state;
+  ctrl = new AbortController();
+  let timedOut = false;
+  const killer = setTimeout(() => { timedOut = true; ctrl.abort(); }, 240000);
+
+  $("error").hidden = true;
+  $("process").hidden = true; $("intake").hidden = true; $("result").hidden = true; $("nextbar").hidden = true;
+  $("progress").hidden = false; $("skels").hidden = false;
+  $("recap").textContent = ["Researching: " + body.goal, body.address, body.role, body.details].filter(Boolean).join(" \u00b7 ");
+  $("waitHint").textContent = "This usually takes 30 to 60 seconds. Your answer is built from live City pages.";
+  announce("Building your checklist. This usually takes 30 to 60 seconds.");
+  const t0 = Date.now();
+  let slow = false;
+  const tick = setInterval(() => {
+    const secs = (Date.now() - t0) / 1000;
+    $("elapsed").textContent = Math.round(secs) + "s";
+    if (secs >= 60 && !slow) {
+      slow = true;
+      $("waitHint").textContent = "Taking longer than usual. Still working, and you can cancel any time.";
+      announce("Taking longer than usual. Still working.");
+    }
+  }, 500);
+  $("quick").hidden = true;
+  fetch("/api/quick?goal=" + encodeURIComponent(body.goal)).then(r => r.json()).then(j => {
+    if (!ctrl || !(j.pages || []).length) return;
+    $("quickList").replaceChildren(...j.pages.map(p => el("li", {}, link(p.url, p.title))));
+    $("quick").hidden = false;
+  }).catch(() => {});
+  $("stage").focus({ preventScroll: true });
+
+  try {
+    const r = await fetch("/api/guide", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: ctrl.signal });
+    const j = await r.json().catch(() => ({ error: "The server sent an unreadable response." }));
+    if (!r.ok) throw new Error(j.error || r.statusText);
+    const data = typeof j.data === "string" ? JSON.parse(j.data) : j.data;
+    if (!data || !Array.isArray(data.steps)) throw new Error("The answer was missing its steps.");
+    if (prev) localStorage.setItem(PREV, JSON.stringify(prev));
+    state = { goal: body.goal, data, sources: j.sources || [], done: {}, docs: {}, open: {}, inputs: { address: body.address, role: body.role, details: body.details } };
+    editing = false; tab = "app";
+    save();
+    $("progress").hidden = true; $("skels").hidden = true;
+    render();
+    const res = $("result");
+    res.classList.add("fresh");
+    res.addEventListener("animationend", () => res.classList.remove("fresh"), { once: true });
+    announce(`Checklist ready: ${data.steps.length} steps.`);
+    $("planTitle").focus({ preventScroll: true });
+    window.scrollTo({ top: 0, behavior: reduced() ? "auto" : "smooth" });
+    if (prev) toast("New checklist ready.", "Restore previous", () => { state = JSON.parse(localStorage.getItem(PREV)); save(); render(); });
+  } catch (e) {
+    $("progress").hidden = true; $("skels").hidden = true;
+    editing = true; render();
+    if (e.name === "AbortError" && !timedOut) { announce("Cancelled."); $("goal").focus(); }
+    else if (timedOut) showError("This is taking longer than expected. Your project may be large. Try again, or try a smaller piece of the work first.", "Timed out after 240 seconds.");
+    else if (e instanceof TypeError || !navigator.onLine) showError("We couldn't reach the permit service. Check your internet connection and that the app is still running, then try again.", e.message);
+    else showError(/^No Tavily/.test(e.message) ? e.message : "The permit service ran into a problem building your checklist. Your details are still filled in, so you can try again.", e.message);
+  } finally { clearInterval(tick); clearTimeout(killer); ctrl = null; }
+}
+
+function submitForm() {
+  const goal = $("goal").value.trim();
+  if (!goal) { $("goal").focus(); announce("Describe your project first."); return; }
+  run({ goal, address: $("address").value.trim(), role: $("role").value, details: $("details").value.trim(), deep: $("deep").checked });
+}
+
+/* ---------- events ---------- */
+$("f").addEventListener("submit", e => { e.preventDefault(); submitForm(); });
+$("goal").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); submitForm(); } });
+document.querySelectorAll(".chip").forEach(b => b.addEventListener("click", () => { $("goal").value = b.dataset.g; $("goal").focus(); }));
+$("cancelRun").addEventListener("click", () => ctrl && ctrl.abort());
+$("retry").addEventListener("click", () => lastBody && run(lastBody));
+function fillForm(v) {
+  $("goal").value = v.goal || ""; $("address").value = v.address || ""; $("role").value = v.role || ""; $("details").value = v.details || ""; $("deep").checked = false;
+}
+$("newPlan").addEventListener("click", () => { fillForm({}); editing = true; render(); $("goal").focus(); window.scrollTo(0, 0); });
+$("editDetails").addEventListener("click", () => { fillForm({ goal: state.goal, ...state.inputs }); editing = true; render(); $("goal").focus(); window.scrollTo(0, 0); });
+$("restorePrev").addEventListener("click", () => { state = JSON.parse(localStorage.getItem(PREV)); editing = false; save(); render(); window.scrollTo(0, 0); });
+$("nextGo").addEventListener("click", () => {
+  const i = plan().next; if (i < 0) return;
+  state.open["s" + i] = true; save(); render();
+  const t = $("t" + i); t.scrollIntoView({ block: "center", behavior: reduced() ? "auto" : "smooth" }); t.focus({ preventScroll: true });
+});
+$("cancelEdit").addEventListener("click", () => { editing = false; tab = "app"; render(); window.scrollTo(0, 0); });
+// Carry the typed address into the violations page.
+$("address").addEventListener("input", () => {
+  $("vioLink").href = "/violations" + ($("address").value.trim() ? "?address=" + encodeURIComponent($("address").value.trim()) : "");
+});
+if (matchMedia("(max-width:560px)").matches) $("mapBox").open = false;
+$("navHome").addEventListener("click", e => { e.preventDefault(); editing = false; tab = "home"; history.replaceState(null, "", "/"); render(); window.scrollTo(0, 0); });
+$("navApp").addEventListener("click", e => { e.preventDefault(); editing = false; tab = "app"; history.replaceState(null, "", "/#app"); render(); window.scrollTo(0, 0); });
+$("addDetails").addEventListener("click", () => { $("editDetails").click(); $("address").focus(); });
+$("archBtn").addEventListener("click", findArchitects);
+$("print").addEventListener("click", () => window.print());
+$("clear").addEventListener("click", () => {
+  const old = state; state = null; editing = false;
+  localStorage.removeItem(KEY); render(); window.scrollTo(0, 0);
+  toast("Checklist cleared.", "Undo", () => { state = old; save(); render(); });
+});
+$("copy").addEventListener("click", async () => {
+  const p = plan();
+  const t = [`Checklist: ${state.goal}`, "", ...p.steps.map((s, i) => `${p.done(i) ? "[x]" : "[ ]"} ${i + 1}. ${s.name} (${s.agency || ""})${s.apply_url ? "\n    " + s.apply_url : ""}`), "", "Call 311 with questions."].join("\n");
+  try { await navigator.clipboard.writeText(t); toast("Checklist copied."); } catch { toast("Couldn't copy. Use Print instead."); }
+});
+
+try {
+  const s = JSON.parse(localStorage.getItem(KEY));
+  if (s && s.data && Array.isArray(s.data.steps)) { state = Object.assign({ done: {}, docs: {}, open: {}, inputs: {}, sources: [] }, s); }
+} catch { state = null; }
+if (state && location.hash === "#app") tab = "app";
+render();
+</script>
+</body>
+</html>
