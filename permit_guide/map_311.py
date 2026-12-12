@@ -114,7 +114,7 @@ TEMPLATE = """<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta n
 <style>body{margin:0;font:15px/1.4 system-ui,sans-serif;color:#1c2330}#map{height:100vh}
 .panel{background:#fff;padding:12px 14px;border-radius:8px;box-shadow:0 1px 6px #0004;max-width:300px}
 .panel h1{font-size:16px;margin:0 0 4px}.panel p,.panel li{font-size:13px;margin:4px 0;color:#5d6675}.panel ul{padding-left:18px;margin:4px 0}
-.leaflet-control-layers{font-size:13px}.leg i{display:inline-block;width:18px;height:12px;margin-right:6px}</style></head><body><div id="map"></div>
+.leaflet-control-layers{font-size:13px}@media (max-width:420px){.panel{display:none}}@media (max-height:560px),(max-width:600px){.panel{max-width:200px;max-height:130px;overflow:auto;padding:8px 10px}}.leg i{display:inline-block;width:18px;height:12px;margin-right:6px}</style></head><body><div id="map"></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script>
 const geo=__GEO__, data=__DATA__, permits=__PERMITS__, rate=__RATE__, info=__INFO__, since="__SINCE__";
 const ramp=["#ffffcc","#ffeda0","#feb24c","#fd8d3c","#e31a1c","#800026"];

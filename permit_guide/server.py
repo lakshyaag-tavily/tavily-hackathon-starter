@@ -17,7 +17,9 @@ NAV = (b'<style>#xnav{position:fixed;top:0;left:0;right:0;height:44px;z-index:99
        b'<nav id="xnav" aria-label="Main"><a href="/">Home</a><a href="/map" class="MAP">Map</a><a href="/#app">My application</a><a href="/violations" class="VIO">Violations</a></nav>')
 
 
-def with_nav(page: bytes, on: bytes) -> bytes:
+def with_nav(page: bytes, on: bytes, framed: bool = False) -> bytes:
+    if framed:  # the homepage embeds /map in an iframe; it already has the ribbon
+        return page
     return page.replace(b"<body>", b"<body>" + NAV.replace(on, b"on", 1), 1) if b"<body>" in page else page
 
 
@@ -39,7 +41,7 @@ class Handler(BaseHTTPRequestHandler):
         elif self.path == "/map":  # built by map_311.py; read per request so a rebuild shows without a restart
             f = Path(__file__).parent / "311_map.html"
             if f.exists():
-                self._send(200, with_nav(f.read_bytes(), b"MAP"), "text/html; charset=utf-8")
+                self._send(200, with_nav(f.read_bytes(), b"MAP", self.headers.get("Sec-Fetch-Dest") == "iframe"), "text/html; charset=utf-8")
             else:
                 self._send(404, b"Run permit_guide/map_311.py first", "text/plain")
         else:
