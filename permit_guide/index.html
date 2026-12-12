@@ -154,9 +154,13 @@
   #conCard li span { display:block; font-size:14px; color:var(--muted); margin-top:2px; }
   .pathsh { margin:24px 0 10px; }
   .paths { display:grid; gap:12px; }
-  .path h3 { margin:0 0 4px; }
-  .path .who { margin:0 0 10px; color:var(--muted); font-size:15px; }
-  .path ol { margin:0; padding-left:22px; }
+  .path > summary { cursor:pointer; list-style:none; min-height:44px; padding-right:28px; position:relative; }
+  .path > summary::-webkit-details-marker { display:none; }
+  .path > summary::after { content:""; position:absolute; right:4px; top:14px; width:9px; height:9px; border:solid var(--muted); border-width:0 2px 2px 0; transform:rotate(45deg); transition:transform .2s var(--ease); }
+  .path[open] > summary::after { transform:rotate(-135deg); top:20px; }
+  .path h3 { margin:0 0 2px; }
+  .path .who { display:block; color:var(--muted); font-size:15px; }
+  .path ol { margin:12px 0 0; padding-left:22px; }
   .path li { margin:6px 0; }
   .path li a { display:inline-block; padding:8px 0; }
   .mapbox { margin-top:20px; }
@@ -258,36 +262,33 @@
     <p class="flowkey">Grey tags show the City departments usually involved: Buildings (Dept. of Buildings), Zoning, CDOT (transportation, for work in the public way), BACP (business licenses), 311. It varies by project; your checklist names the exact ones.</p>
     <h2 class="pathsh" id="pathsH">Pick your path</h2>
     <div class="paths" role="group" aria-labelledby="pathsH">
-      <section class="card path">
-        <h3>I need work done on my property</h3>
-        <p class="who">Homeowners, landlords and business owners hiring architects and contractors.</p>
+      <details class="card path">
+        <summary><h3>I need work done on my property</h3><span class="who">Homeowners, landlords and business owners hiring architects and contractors.</span></summary>
         <ol>
           <li><a href="#goal">Describe your project</a> and build your checklist.</li>
           <li>Check if you need an architect. In <a href="/#app">My application</a>, search firms near you.</li>
           <li>Follow the checklist steps to get your permit from the City.</li>
           <li>Tick "I have my permit", then search contractors near you. Get three written quotes that name the permit number.</li>
         </ol>
-      </section>
-      <section class="card path">
-        <h3>I'm a contractor looking for work</h3>
-        <p class="who">Trades and builders who want jobs that need permits.</p>
+      </details>
+      <details class="card path">
+        <summary><h3>I'm a contractor looking for work</h3><span class="who">Trades and builders who want jobs that need permits.</span></summary>
         <ol>
           <li>Open <a href="/leads">Contractors</a>, pick your trade and browse buildings with open violations.</li>
           <li>Look up the address on <a href="/violations">Violations</a> to read what the City cited.</li>
           <li>Check <a href="/map">Map</a> for community areas with the most permit-related complaints.</li>
           <li>Before you pitch, confirm your license with <a href="https://www.chicago.gov/city/en/depts/bacp.html" target="_blank" rel="noopener noreferrer">Business Affairs and Consumer Protection</a>.</li>
         </ol>
-      </section>
-      <section class="card path">
-        <h3>I'm City staff (DPD) checking impact</h3>
-        <p class="who">Planning and permitting staff who want to see where the process hurts.</p>
+      </details>
+      <details class="card path">
+        <summary><h3>I'm City staff (DPD) checking impact</h3><span class="who">Planning and permitting staff who want to see where the process hurts.</span></summary>
         <ol>
           <li>Open <a href="/map">Map</a> and switch between 311 complaints and the estimated cost of waiting for permits.</li>
           <li>Hover a community area for its breakdown by complaint type.</li>
           <li>Use <a href="/violations">Violations</a> to see the buildings behind a hotspot.</li>
           <li>Use <a href="/leads">Contractors</a> to see open violations by building and trade, which is where work is waiting.</li>
         </ol>
-      </section>
+      </details>
     </div>
   </section>
 
