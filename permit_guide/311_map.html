@@ -12,7 +12,7 @@ const money=n=>"$"+Math.round(n).toLocaleString();
 const metrics={complaints:{label:"311 permit-related complaints",val:a=>(data[a]||{}).total||0,fmt:n=>n.toLocaleString()+" requests"},
  wait:{label:"Estimated cost of waiting for permits",val:a=>(permits[a]||{}).wait||0,fmt:money}};
 const map=L.map("map").setView([41.84,-87.68],10);
-L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png",{attribution:"&copy; OpenStreetMap, CARTO"}).addTo(map);
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:"&copy; OpenStreetMap contributors"}).addTo(map);
 const tip=f=>{const a=f.properties.area_numbe,d=data[a]||{total:0,types:{}},p=permits[a];
  return `<b>${f.properties.community}</b><br>${d.total.toLocaleString()} permit-related 311 requests<br>`+Object.entries(d.types).sort((x,y)=>y[1]-x[1]).map(([t,n])=>`&nbsp;&nbsp;${t}: ${n}`).join("<br>")+
  (p?`<hr>${p.n.toLocaleString()} renovation/new-construction permits issued<br>Median ${p.median_days} days to issue<br>Fees paid ${money(p.fees)}<br>Reported project cost ${money(p.cost)}<br><b>Est. cost of waiting ${money(p.wait)}</b>`:"<hr>No renovation/new-construction permits issued");};
