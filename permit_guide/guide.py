@@ -127,6 +127,16 @@ def find_architects(place: str = "", goal: str = "") -> list[dict]:
     return [{"title": clean(r["title"]), "url": r["url"], "snippet": clean(r["content"])} for r in res["results"]]
 
 
+def find_contractors(place: str = "", goal: str = "") -> list[dict]:
+    """Tavily search for licensed Chicago contractors suited to this job. Leads, not endorsements."""
+    q = f"licensed insured Chicago general contractor for {goal or 'residential construction'}" + (f" near {place}" if place else "") + " permitted work reviews"
+    skip = ["reddit.com", "quora.com", "yelp.com", "facebook.com", "instagram.com", "youtube.com", "bark.com",
+            "homeguide.com", "thumbtack.com", "angi.com", "porch.com", "linkedin.com", "homeadvisor.com"]
+    res = TavilyClient().search(q, max_results=8, search_depth="advanced", exclude_domains=skip)
+    clean = lambda t: re.sub(r"[#*_>`|\[\]]+|\s+", " ", t).strip()[:200]
+    return [{"title": clean(r["title"]), "url": r["url"], "snippet": clean(r["content"])} for r in res["results"]]
+
+
 def render(res: dict) -> str:
     d = res["content"]
     if isinstance(d, str):  # shortcut: assumes the API returns parsed JSON; fall back to raw text if not

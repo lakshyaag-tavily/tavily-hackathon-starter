@@ -145,6 +145,11 @@
   .arch li { padding:10px 0; border-top:1px solid var(--line); }
   .arch li a { font-weight:600; overflow-wrap:anywhere; }
   .arch li span { display:block; font-size:14px; color:var(--muted); margin-top:2px; }
+  .chk-inline { display:flex; align-items:center; gap:10px; min-height:44px; font-weight:600; }
+  #conCard ul { list-style:none; margin:10px 0 0; padding:0; }
+  #conCard li { padding:10px 0; border-top:1px solid var(--line); }
+  #conCard li a { font-weight:600; overflow-wrap:anywhere; }
+  #conCard li span { display:block; font-size:14px; color:var(--muted); margin-top:2px; }
   .nudge { margin-top:12px; font-size:15px; }
   .nudge button { background:none; border:0; padding:0; color:var(--blue); text-decoration:underline; cursor:pointer; min-height:44px; }
   .note { color:var(--muted); font-size:15px; margin:12px 0 0; }
@@ -315,6 +320,15 @@
       <p class="hint" id="archFine" hidden>These are web search results, not endorsements. Confirm any architect's Illinois license before you hire: <a href="https://online-dfpr.micropact.com/lookup/licenselookup.aspx" target="_blank" rel="noopener noreferrer">IDFPR license lookup</a>.</p>
       <ul id="archList"></ul>
     </section>
+    <section class="card arch" id="conCard">
+      <h2>Permit in hand? Find contractors</h2>
+      <label class="chk-inline"><input type="checkbox" id="havePermit"> I have my permit</label>
+      <p class="hint" id="conIntro">Tick this once the City issues your permit. We then search for contractors who do this kind of work near you.</p>
+      <button class="btn sm" id="conBtn" type="button" hidden>Find contractors near you</button>
+      <p class="hint" id="conMsg" role="status"></p>
+      <ul id="conList"></ul>
+      <p class="hint" id="conFine" hidden>These are web search results, not endorsements. Chicago contractors must hold the right City license and insurance. Check with <a href="https://www.chicago.gov/city/en/depts/bacp.html" target="_blank" rel="noopener noreferrer">Business Affairs and Consumer Protection</a>, and get at least three written quotes that name the permit number.</p>
+    </section>
     <p class="nudge" id="nudge" hidden>This answer didn't use an address or building size, which can change the track. <button type="button" id="addDetails">Add details and rebuild</button></p>
 
     <details class="card docs" id="docsCard" hidden><summary id="docsSum"></summary><ul id="docsList"></ul></details>
@@ -451,6 +465,7 @@ function render() {
   $("nudge").hidden = !!((inp.address || inp.details || "").trim());
 
   renderArchitect(p.d);
+  renderContractors();
 
   const dr = p.docs.filter(x => state.docs[x.k]).length;
   $("docsCard").hidden = !p.docs.length;
@@ -483,6 +498,30 @@ function renderArchitect(d) {
   $("archList").replaceChildren(...found.map(a => el("li", {}, link(a.url, a.title || a.url), el("span", { textContent: a.snippet }))));
   $("archFine").hidden = !found.length;
 }
+
+
+function renderContractors() {
+  const on = !!state.permitIssued, found = state.contractors || [];
+  $("havePermit").checked = on;
+  $("conBtn").hidden = !on; $("conIntro").hidden = on;
+  $("conBtn").textContent = found.length ? "Search again" : "Find contractors near you";
+  $("conList").replaceChildren(...found.map(a => el("li", {}, link(a.url, a.title || a.url), el("span", { textContent: a.snippet }))));
+  $("conFine").hidden = !found.length;
+}
+$("havePermit").addEventListener("change", e => { state.permitIssued = e.target.checked; save(); renderContractors(); });
+$("conBtn").addEventListener("click", async () => {
+  const b = $("conBtn"), msg = $("conMsg");
+  b.disabled = true; msg.textContent = "Searching for contractors near you...";
+  try {
+    const r = await fetch("/api/contractors", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ goal: state.goal, address: (state.inputs || {}).address || "" }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || r.statusText);
+    state.contractors = j.results || []; save();
+    msg.textContent = state.contractors.length ? "" : "No results found. Try adding an address.";
+    renderContractors();
+  } catch (e) { msg.textContent = "Search failed: " + e.message; }
+  finally { b.disabled = false; }
+});
 
 async function findArchitects() {
   const b = $("archBtn"), msg = $("archMsg");
