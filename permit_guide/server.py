@@ -11,6 +11,16 @@ from guide import find_architects, find_contractors, research
 PAGE_FILE = Path(__file__).parent / "index.html"  # read per request so design edits show on refresh
 
 
+NAV = (b'<style>#xnav{position:fixed;top:0;left:0;right:0;height:44px;z-index:99999;background:#fff;border-bottom:1px solid #d9dee6;display:flex;gap:4px;padding:0 12px;font:600 15px system-ui,sans-serif}'
+       b'#xnav a{display:flex;align-items:center;padding:0 12px;color:#4a5568;text-decoration:none;border-bottom:3px solid transparent}#xnav a.on{color:#1f5fa6;border-color:#1f5fa6}'
+       b'body{padding-top:44px!important;box-sizing:border-box}#map{height:calc(100vh - 44px)!important}</style>'
+       b'<nav id="xnav" aria-label="Main"><a href="/">Home</a><a href="/map" class="MAP">Map</a><a href="/#app">My application</a><a href="/violations" class="VIO">Violations</a></nav>')
+
+
+def with_nav(page: bytes, on: bytes) -> bytes:
+    return page.replace(b"<body>", b"<body>" + NAV.replace(on, b"on", 1), 1) if b"<body>" in page else page
+
+
 class Handler(BaseHTTPRequestHandler):
     def _send(self, code: int, body: bytes, ctype: str):
         self.send_response(code)
@@ -23,11 +33,11 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/":
             self._send(200, PAGE_FILE.read_bytes(), "text/html; charset=utf-8")
         elif self.path.split("?")[0] == "/violations":
-            self._send(200, (Path(__file__).parent / "violations.html").read_bytes(), "text/html; charset=utf-8")
+            self._send(200, with_nav((Path(__file__).parent / "violations.html").read_bytes(), b"VIO"), "text/html; charset=utf-8")
         elif self.path == "/map":  # built by map_311.py; read per request so a rebuild shows without a restart
             f = Path(__file__).parent / "311_map.html"
             if f.exists():
-                self._send(200, f.read_bytes(), "text/html; charset=utf-8")
+                self._send(200, with_nav(f.read_bytes(), b"MAP"), "text/html; charset=utf-8")
             else:
                 self._send(404, b"Run permit_guide/map_311.py first", "text/plain")
         else:

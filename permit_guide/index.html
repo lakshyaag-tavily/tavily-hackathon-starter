@@ -26,7 +26,9 @@
   header.top div { max-width:760px; margin:0 auto; padding:14px 16px; display:flex; align-items:center; gap:10px; }
   header.top svg { width:26px; height:26px; flex:none; }
   header.top strong { font-size:18px; letter-spacing:-.01em; }
-  header.top a { margin-left:auto; font-size:14px; font-weight:600; color:var(--blue); white-space:nowrap; }
+  header.top nav { max-width:760px; margin:0 auto; padding:0 16px; display:flex; gap:4px; overflow-x:auto; }
+  header.top nav a { display:flex; align-items:center; min-height:44px; padding:0 12px; font-size:15px; font-weight:600; color:var(--muted); text-decoration:none; white-space:nowrap; border-bottom:3px solid transparent; }
+  header.top nav a[aria-current] { color:var(--blue); border-bottom-color:var(--blue); }
   header.top span { color:var(--muted); font-size:14px; margin-left:auto; }
 
   @media (max-width:480px) { header.top span { display:none; } header.top strong { font-size:17px; white-space:nowrap; } }
@@ -210,7 +212,7 @@
   }
   @media print {
     body { background:#fff; }
-    .flagbar, header.top span, header.top a, #nextbar, #intake, #process, #progress, #error, #toast, .tools, .nudge, .tbtn svg, .call, .skel { display:none !important; }
+    .flagbar, header.top span, header.top nav, #nextbar, #intake, #process, #progress, #error, #toast, .tools, .nudge, .tbtn svg, .call, .skel { display:none !important; }
     .body[hidden] { display:block !important; }
     details.docs:not([open]) ul { display:block; }
     .card { break-inside:avoid; border-color:#999; }
@@ -223,8 +225,9 @@
 <header class="top"><div>
   <svg viewBox="0 0 24 24" aria-hidden="true"><polygon fill="#c8202f" points="12,1 14.75,7.24 21.53,6.5 17.5,12 21.53,17.5 14.75,16.76 12,23 9.25,16.76 2.47,17.5 6.5,12 2.47,6.5 9.25,7.24"/></svg>
   <strong>Chicago's Personal Building Permit Expeditor</strong>
-  <a id="vioLink" href="/violations">Check building violations</a>
-</div></header>
+</div>
+  <nav aria-label="Main"><a href="/" id="navHome" aria-current="page">Home</a><a href="/map">Map</a><a href="/#app" id="navApp" hidden>My application</a><a id="vioLink" href="/violations">Violations</a></nav>
+</header>
 
 <main>
   <div id="sr-live" class="sr" role="status" aria-live="polite"></div>
@@ -359,7 +362,7 @@
 <script>
 const $ = id => document.getElementById(id);
 const KEY = "permit-guide-v1", PREV = "permit-guide-prev";
-let state = null, editing = false, ctrl = null, lastBody = null, toastTimer = null;
+let state = null, tab = "home", editing = false, ctrl = null, lastBody = null, toastTimer = null;
 
 const SVG = {
   chev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>',
@@ -432,22 +435,28 @@ const isOpen = (i, p) => ("s" + i) in state.open ? state.open["s" + i] : i === p
 /* ---------- render ---------- */
 function render() {
   const has = !!state;
-  $("process").hidden = has;
-  $("intake").hidden = has && !editing;
-  $("result").hidden = !has;
-  $("empty").hidden = has;
-  $("cancelEdit").hidden = !(has && editing);
+  if (!has) tab = "home";
+  const home = tab === "home", app = has && !home;
+  $("navApp").hidden = !has;
+  $("navHome").toggleAttribute("aria-current", home);
+  $("navApp").toggleAttribute("aria-current", app);
+  if (home) $("navHome").setAttribute("aria-current", "page"); if (app) $("navApp").setAttribute("aria-current", "page");
+  $("process").hidden = !home;
+  $("intake").hidden = !(home || editing);
+  $("result").hidden = !app;
+  $("empty").hidden = !home;
+  $("cancelEdit").hidden = !(has && (home || editing));
   $("h1").textContent = has ? "Build a new checklist" : "What are you building?";
-  $("restorePrev").hidden = !(localStorage.getItem(PREV) && (editing || !has));
+  $("restorePrev").hidden = !(localStorage.getItem(PREV) && (editing || home));
   if (!has) { $("replaceNote").hidden = true; $("nextbar").hidden = true; return; }
 
   const p = plan(), n = p.steps.length, k = p.steps.filter((_, i) => p.done(i)).length;
   const ticks = k + Object.values(state.docs).filter(Boolean).length;
   const rn = $("replaceNote");
-  rn.hidden = !(editing && ticks);
+  rn.hidden = !((editing || home) && ticks);
   rn.textContent = `Building a new checklist replaces your current one (${k} of ${n} steps done). You can restore it afterward.`;
 
-  $("nextbar").hidden = editing || p.next < 0;
+  $("nextbar").hidden = !app || editing || p.next < 0;
   if (p.next >= 0) $("nextText").textContent = `Next: ${p.next + 1}. ${p.steps[p.next].name}`;
 
   // the four inputs stay on the page with the plan
@@ -648,7 +657,7 @@ async function run(body) {
     if (!data || !Array.isArray(data.steps)) throw new Error("The answer was missing its steps.");
     if (prev) localStorage.setItem(PREV, JSON.stringify(prev));
     state = { goal: body.goal, data, sources: j.sources || [], done: {}, docs: {}, open: {}, inputs: { address: body.address, role: body.role, details: body.details } };
-    editing = false;
+    editing = false; tab = "app";
     save();
     $("progress").hidden = true; $("skels").hidden = true;
     render();
@@ -692,12 +701,14 @@ $("nextGo").addEventListener("click", () => {
   state.open["s" + i] = true; save(); render();
   const t = $("t" + i); t.scrollIntoView({ block: "center", behavior: reduced() ? "auto" : "smooth" }); t.focus({ preventScroll: true });
 });
-$("cancelEdit").addEventListener("click", () => { editing = false; render(); });
+$("cancelEdit").addEventListener("click", () => { editing = false; tab = "app"; render(); window.scrollTo(0, 0); });
 // Carry the typed address into the violations page.
 $("address").addEventListener("input", () => {
   $("vioLink").href = "/violations" + ($("address").value.trim() ? "?address=" + encodeURIComponent($("address").value.trim()) : "");
 });
 if (matchMedia("(max-width:560px)").matches) $("mapBox").open = false;
+$("navHome").addEventListener("click", e => { e.preventDefault(); editing = false; tab = "home"; history.replaceState(null, "", "/"); render(); window.scrollTo(0, 0); });
+$("navApp").addEventListener("click", e => { e.preventDefault(); editing = false; tab = "app"; history.replaceState(null, "", "/#app"); render(); window.scrollTo(0, 0); });
 $("addDetails").addEventListener("click", () => { $("editDetails").click(); $("address").focus(); });
 $("archBtn").addEventListener("click", findArchitects);
 $("print").addEventListener("click", () => window.print());
@@ -716,6 +727,7 @@ try {
   const s = JSON.parse(localStorage.getItem(KEY));
   if (s && s.data && Array.isArray(s.data.steps)) { state = Object.assign({ done: {}, docs: {}, open: {}, inputs: {}, sources: [] }, s); }
 } catch { state = null; }
+if (state && location.hash === "#app") tab = "app";
 render();
 </script>
 </body>
