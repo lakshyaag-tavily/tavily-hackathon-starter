@@ -1,0 +1,147 @@
+"""Chicago permit & license guide: plain-language goal in, cited step-by-step checklist out.
+
+    uv run permit_guide/guide.py "open a mobile food truck in Logan Square"
+    uv run permit_guide/guide.py --pro "build a rear porch on my two-flat"
+"""
+import argparse
+import json
+import re
+import sys
+import time
+from pathlib import Path
+
+from dotenv import load_dotenv
+from rich.console import Console
+from rich.markdown import Markdown
+from tavily import TavilyClient
+
+load_dotenv()
+
+STR = {"type": "string"}
+SCHEMA = {
+    "properties": {
+        "summary": {"type": "string", "description": "2-3 plain-language sentences: what the person needs to do overall."},
+        "pathway": {"type": "string", "description": "If the city has several application tracks (e.g. Express, Standard Plan Review, Self-Cert for building permits), which one fits and why. Empty if not applicable."},
+        "steps": {
+            "type": "array",
+            "description": "Every permit, license, registration or inspection required, in the order to do them.",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "name": {"type": "string", "description": "Official permit or license name."},
+                    "agency": {"type": "string", "description": "Chicago department or agency that issues it (e.g. BACP, CDPH, Buildings)."},
+                    "why": {"type": "string", "description": "One sentence on why this applies to the goal."},
+                    "documents": {"type": "array", "items": STR, "description": "Specific forms, documents, licenses or info the applicant must have ready for this step (e.g. 'Form 400', 'certificate of insurance')."},
+                    "fee": {"type": "string", "description": "Fee as stated by the city, or 'not found'."},
+                    "timeline": {"type": "string", "description": "Typical processing time, or 'not found'."},
+                    "apply_url": {"type": "string", "description": "Official chicago.gov or illinois.gov page to apply or learn more."},
+                },
+                "required": ["name", "agency", "why", "apply_url"],
+            },
+        },
+        "watch_out_for": {"type": "array", "items": STR, "description": "Common mistakes, zoning limits, or things that can delay approval."},
+        "who_to_call": {"type": "string", "description": "Best city office or phone number for questions, e.g. 311 or BACP."},
+    },
+    "required": ["summary", "steps", "who_to_call"],
+}
+
+DOB = "https://www.chicago.gov/city/en/depts/bldgs/provdrs/permits/svcs/"
+GUIDE = "https://www.chicago.gov/city/en/sites/guide-to-building-permits/home/"
+# Known official pages per topic, fetched directly so answers don't depend on what search happens to surface.
+TOPICS = [
+    (r"porch|deck|balcony|fire escape", [GUIDE + "instructions/EPP/PORCH.html"]),
+    (r"porch|deck|build|construct|addition|renovat|remodel|roof|garage|solar|demoli|permit|window|plumb|electric|hvac",
+     [DOB + "express-permits.html", DOB + "SPR-permits.html", DOB + "self-cert-permits.html", DOB + "permit_fee_calculator.html",
+      GUIDE + "forms.html", GUIDE + "instructions.html", GUIDE + "terms-and-conditions/pbp.html"]),
+    (r"food|truck|restaurant|vendor|kitchen",
+     ["https://www.chicago.gov/city/en/depts/bacp/supp_info/mobile_food_vendorlicenses.html",
+      "https://www.chicago.gov/city/en/depts/cfd/provdrs/prevent/svcs/mobile-food-vehicle-certifications.html"]),
+    (r"sidewalk|patio|caf[eé]|outdoor seating", ["https://www.chicago.gov/city/en/depts/bacp/supp_info/sidewalkcafe.html"]),
+]
+CACHE = Path(__file__).parent / ".page_cache.json"
+PAGE_CHARS, TOTAL_CHARS, TTL = 8000, 36000, 24 * 3600
+
+PROMPT = (
+    "A Chicago resident wants to: {goal}.\n"
+    "List every City of Chicago (and where relevant Cook County or State of Illinois) permit, license, "
+    "registration and inspection they need, in the order to obtain them, with fees and timelines. "
+    "Use only official government sources (chicago.gov, cityofchicago.org, cookcountyil.gov, illinois.gov). "
+    "If something is unclear or not found, say so rather than guessing."
+    "{pages}"
+)
+
+
+def fetch_pages(goal: str) -> dict[str, str]:
+    """Extract the official pages matching the goal; cached on disk for 24h so repeat answers stay consistent."""
+    urls = list(dict.fromkeys(u for pat, us in TOPICS if re.search(pat, goal, re.I) for u in us))
+    cache = json.loads(CACHE.read_text()) if CACHE.exists() else {}
+    stale = [u for u in urls if time.time() - cache.get(u, {}).get("t", 0) > TTL]
+    if stale:
+        try:
+            for r in TavilyClient().extract(urls=stale, format="markdown")["results"]:
+                text = re.sub(r"!\[[^\]]*\]\([^)]*\)", "", r["raw_content"])  # drop images
+                cache[r["url"]] = {"t": time.time(), "text": text.strip()}
+            CACHE.write_text(json.dumps(cache))
+        except Exception as e:  # shortcut: fall back to research-only if extract is down
+            print(f"extract failed, continuing without pages: {e}", file=sys.stderr)
+    return {u: cache[u]["text"] for u in urls if u in cache}
+
+
+def pages_prompt(pages: dict[str, str]) -> str:
+    if not pages:
+        return ""
+    blocks, used = [], 0
+    for url, text in pages.items():
+        chunk = text[: min(PAGE_CHARS, TOTAL_CHARS - used)]
+        if not chunk:
+            break
+        blocks.append(f"### {url}\n{chunk}")
+        used += len(chunk)
+    return (
+        "\n\nThe text below was fetched directly from official chicago.gov pages. Treat it as authoritative: build "
+        "the steps from it first, use its own URLs for apply_url, and only search elsewhere to fill gaps. "
+        "Do not say something is 'not found' if it appears here.\n\n" + "\n\n".join(blocks)
+    )
+
+
+def research(goal: str, model: str) -> dict:
+    client = TavilyClient()
+    pages = fetch_pages(goal)
+    task = client.research(input=PROMPT.format(goal=goal, pages=pages_prompt(pages)), model=model, output_schema=SCHEMA)
+    while (res := client.get_research(task["request_id"]))["status"] not in ("completed", "failed"):
+        time.sleep(5)
+    if res["status"] == "failed":
+        raise RuntimeError(f"Research failed: {res.get('error', 'unknown error')}")
+    # list the pages we fed in first, then whatever else research cited
+    seen = {s["url"] for s in res.get("sources", [])}
+    res["sources"] = [{"url": u, "title": u} for u in pages if u not in seen] + res.get("sources", [])
+    return res
+
+
+def render(res: dict) -> str:
+    d = res["content"]
+    if isinstance(d, str):  # shortcut: assumes the API returns parsed JSON; fall back to raw text if not
+        return d
+    out = [f"# Your Chicago permit checklist\n\n{d['summary']}\n"]
+    for i, s in enumerate(d["steps"], 1):
+        out.append(
+            f"## {i}. {s['name']}\n**{s['agency']}** · Fee: {s.get('fee', 'not found')} · "
+            f"Time: {s.get('timeline', 'not found')}\n\n{s['why']}\n\n[Official page]({s['apply_url']})\n"
+        )
+    if d.get("watch_out_for"):
+        out.append("## Watch out for\n" + "\n".join(f"- {w}" for w in d["watch_out_for"]) + "\n")
+    out.append(f"## Questions?\n{d['who_to_call']}\n")
+    out.append("## Sources\n" + "\n".join(f"- [{s.get('title', s['url'])}]({s['url']})" for s in res.get("sources", [])))
+    out.append("\n*Verify with the city before applying: fees and rules change.*")
+    return "\n".join(out)
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser()
+    p.add_argument("goal")
+    p.add_argument("--pro", action="store_true", help="deeper (slower) research")
+    a = p.parse_args()
+    console = Console()
+    with console.status("Researching Chicago requirements..."):
+        res = research(a.goal, "pro" if a.pro else "mini")
+    console.print(Markdown(render(res)))
