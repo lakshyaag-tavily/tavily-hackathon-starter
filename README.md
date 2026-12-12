@@ -1,5 +1,7 @@
 # Chicago's Personal Building Permit Expeditor (Tavily Build Day: City Hall Decoded)
 
+**Team: Project: Expedite**
+
 A digital expeditor for Chicago building permits. Describe a project (for example "build a rear porch") and get an ordered checklist of the City permits, forms and fees it needs, each linked to an official page, built live with Tavily Extract and Research. It also has an architect and contractor search, a 311 permit-complaint map, a building-violations lookup and a contractor leads page.
 
 **Run it in two minutes, no API key needed for the examples:** see [`permit_guide/README.md`](permit_guide/README.md). Code is in [`permit_guide/`](permit_guide/); design notes in [`PRODUCT.md`](PRODUCT.md).
