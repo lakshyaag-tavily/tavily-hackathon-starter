@@ -153,6 +153,13 @@
   #conCard li { padding:10px 0; border-top:1px solid var(--line); }
   #conCard li a { font-weight:600; overflow-wrap:anywhere; }
   #conCard li span { display:block; font-size:14px; color:var(--muted); margin-top:2px; }
+  .pathsh { margin:24px 0 10px; font-size:20px; }
+  .paths { display:grid; gap:12px; }
+  .path h3 { margin:0 0 4px; font-size:17px; }
+  .path .who { margin:0 0 10px; color:var(--muted); font-size:15px; }
+  .path ol { margin:0; padding-left:22px; }
+  .path li { margin:6px 0; }
+  .path li a { display:inline-block; padding:8px 0; }
   .mapbox { margin-top:20px; }
   .mapbox > summary { min-height:44px; display:flex; align-items:center; cursor:pointer; font-weight:600; }
   .mapbox iframe { width:100%; height:420px; border:1px solid var(--line); border-radius:8px; margin-top:8px; }
@@ -249,6 +256,39 @@
       <li><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V8l8-5 8 5v13M9 21v-6h6v6M3 21h18"/></svg><span class="n">5</span></span><div><b>Build &amp; inspect</b>Permit issued, work, final sign-off<div class="dp"><i>Buildings</i></div></div></li>
     </ol>
     <p class="flowkey">Grey tags show the City departments usually involved: Buildings (Dept. of Buildings), Zoning, CDOT (transportation, for work in the public way), BACP (business licenses), 311. It varies by project; your checklist names the exact ones.</p>
+    <h2 class="pathsh" id="pathsH">Pick your path</h2>
+    <div class="paths" role="group" aria-labelledby="pathsH">
+      <section class="card path">
+        <h3>I need work done on my property</h3>
+        <p class="who">Homeowners, landlords and business owners hiring architects and contractors.</p>
+        <ol>
+          <li><a href="#goal">Describe your project</a> and build your checklist.</li>
+          <li>Check if you need an architect. In <a href="/#app">My application</a>, search firms near you.</li>
+          <li>Follow the checklist steps to get your permit from the City.</li>
+          <li>Tick "I have my permit", then search contractors near you. Get three written quotes that name the permit number.</li>
+        </ol>
+      </section>
+      <section class="card path">
+        <h3>I'm a contractor looking for work</h3>
+        <p class="who">Trades and builders who want jobs that need permits.</p>
+        <ol>
+          <li>Open <a href="/leads">For contractors</a>, pick your trade and browse buildings with open violations.</li>
+          <li>Look up the address on <a href="/violations">Violations</a> to read what the City cited.</li>
+          <li>Check <a href="/map">Map</a> for community areas with the most permit-related complaints.</li>
+          <li>Before you pitch, confirm your license with <a href="https://www.chicago.gov/city/en/depts/bacp.html" target="_blank" rel="noopener noreferrer">Business Affairs and Consumer Protection</a>.</li>
+        </ol>
+      </section>
+      <section class="card path">
+        <h3>I'm City staff (DPD) checking impact</h3>
+        <p class="who">Planning and permitting staff who want to see where the process hurts.</p>
+        <ol>
+          <li>Open <a href="/map">Map</a> and switch between 311 complaints and the estimated cost of waiting for permits.</li>
+          <li>Hover a community area for its breakdown by complaint type.</li>
+          <li>Use <a href="/violations">Violations</a> to see the buildings behind a hotspot.</li>
+          <li>Use <a href="/leads">For contractors</a> to see open violations by building and trade, which is where work is waiting.</li>
+        </ol>
+      </section>
+    </div>
   </section>
 
   <section id="intake" aria-labelledby="h1">
