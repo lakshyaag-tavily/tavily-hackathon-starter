@@ -12,7 +12,7 @@ const money=n=>"$"+Math.round(n).toLocaleString();
 const metrics={complaints:{label:"311 permit-related complaints",val:a=>(data[a]||{}).total||0,fmt:n=>n.toLocaleString()+" requests"},
  wait:{label:"Estimated cost of waiting for permits",val:a=>(permits[a]||{}).wait||0,fmt:money}};
 const map=L.map("map").setView([41.84,-87.68],10);
-L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}",{maxZoom:16,attribution:"Esri, HERE, Garmin, OpenStreetMap contributors"}).addTo(map);
+L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}",{maxZoom:16,attribution:"Esri, HERE, Garmin, OpenStreetMap contributors"}).addTo(map);map.createPane("labels");map.getPane("labels").style.zIndex=450;map.getPane("labels").style.pointerEvents="none";L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}",{pane:"labels",maxZoom:16}).addTo(map);
 const tip=f=>{const a=f.properties.area_numbe,d=data[a]||{total:0,types:{}},p=permits[a];
  return `<b>${f.properties.community}</b><br>${d.total.toLocaleString()} permit-related 311 requests<br>`+Object.entries(d.types).sort((x,y)=>y[1]-x[1]).map(([t,n])=>`&nbsp;&nbsp;${t}: ${n}`).join("<br>")+
  (p?`<hr>${p.n.toLocaleString()} renovation/new-construction permits issued<br>Median ${p.median_days} days to issue<br>Fees paid ${money(p.fees)}<br>Reported project cost ${money(p.cost)}<br><b>Est. cost of waiting ${money(p.wait)}</b>`:"<hr>No renovation/new-construction permits issued");};
